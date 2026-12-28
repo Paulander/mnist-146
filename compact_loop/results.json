@@ -1,0 +1,98 @@
+{
+  "test": {
+    "count": 10000,
+    "entries": {
+      "79": {
+        "correct": 9522,
+        "predictions_sha256": "c2942cde99fc1c43105ae96cfecd39845171dde047b04f29e93e2c491c5d110e"
+      },
+      "86": {
+        "correct": 9494,
+        "predictions_sha256": "50508d5748e9b58f756e13cb08e17fdb43a084bb316433c9ee7a0f015182cb0f"
+      }
+    },
+    "separate_control_to_two_pass": {
+      "corrected": 166,
+      "new_mistakes": 194,
+      "changed": 437
+    },
+    "first_pass_of_86_correct": 9486,
+    "same_matrix_first_to_second": {
+      "corrected": 66,
+      "new_mistakes": 58,
+      "changed": 159
+    }
+  },
+  "qmnist50k": {
+    "count": 50000,
+    "entries": {
+      "79": {
+        "correct": 47214,
+        "predictions_sha256": "a1ce61ada8a1220ec2e3899c842a973207c2646e5ec0e9f915823e9aa0777082"
+      },
+      "86": {
+        "correct": 47213,
+        "predictions_sha256": "5ec0aa8c1c2c0fb19bbb2ea08e71899dc3d5b83349d82d0ba82c6faebb6e4a6d"
+      }
+    },
+    "separate_control_to_two_pass": {
+      "corrected": 991,
+      "new_mistakes": 992,
+      "changed": 2394
+    },
+    "first_pass_of_86_correct": 47096,
+    "same_matrix_first_to_second": {
+      "corrected": 424,
+      "new_mistakes": 307,
+      "changed": 862
+    }
+  },
+  "fitting": {
+    "count": 50000,
+    "entries": {
+      "79": {
+        "correct": 47255,
+        "predictions_sha256": "b8b93c087d2ee7b59ceb86e372fe99042716160b5f96fff852cfe6cf98a9ba1c"
+      },
+      "86": {
+        "correct": 47169,
+        "predictions_sha256": "f25894e6e409bcd52e6976c623ac9409559aa374f2b111e72802705960dca3bb"
+      }
+    },
+    "separate_control_to_two_pass": {
+      "corrected": 960,
+      "new_mistakes": 1046,
+      "changed": 2393
+    },
+    "first_pass_of_86_correct": 47031,
+    "same_matrix_first_to_second": {
+      "corrected": 465,
+      "new_mistakes": 327,
+      "changed": 934
+    }
+  },
+  "validation": {
+    "count": 10000,
+    "entries": {
+      "79": {
+        "correct": 9545,
+        "predictions_sha256": "91ca21e7bc15fe6e4efbfab3b38f10cb8d0e19f0475ad22aae0dde65821f046a"
+      },
+      "86": {
+        "correct": 9560,
+        "predictions_sha256": "bb95718c2fb9948014407d01ec613ac9097bf60ab11bf0a0d27379ebcae114f7"
+      }
+    },
+    "separate_control_to_two_pass": {
+      "corrected": 173,
+      "new_mistakes": 158,
+      "changed": 405
+    },
+    "first_pass_of_86_correct": 9515,
+    "same_matrix_first_to_second": {
+      "corrected": 90,
+      "new_mistakes": 45,
+      "changed": 161
+    }
+  }
+}

@@ -1,0 +1,484 @@
+{
+  "right": {
+    "count": 10000,
+    "entries": {
+      "79": {
+        "correct": 9389,
+        "predictions_sha256": "bce9fd7078a6613918174df97c2c4b7c76db83c1107ba92d1618963303c9b941"
+      },
+      "86": {
+        "correct": 9360,
+        "predictions_sha256": "73b1b3873c2c75eebded0608364317413f74a140cf300b45e30f7c904d0b740b"
+      }
+    },
+    "separate_control_to_two_pass": {
+      "corrected": 232,
+      "new_mistakes": 261,
+      "changed": 581
+    },
+    "first_pass_of_86_correct": 9322,
+    "same_matrix_first_to_second": {
+      "corrected": 98,
+      "new_mistakes": 60,
+      "changed": 191
+    }
+  },
+  "left": {
+    "count": 10000,
+    "entries": {
+      "79": {
+        "correct": 9340,
+        "predictions_sha256": "3ecf2d45fd4b1c47a636d6ab6b35c66f55e46cd1d82da53bfdc325a8d79c49bd"
+      },
+      "86": {
+        "correct": 9443,
+        "predictions_sha256": "e2f687b46c215f6394127ae39f58ac63ac9f653ffc0a1321d395a95396cc27df"
+      }
+    },
+    "separate_control_to_two_pass": {
+      "corrected": 276,
+      "new_mistakes": 173,
+      "changed": 526
+    },
+    "first_pass_of_86_correct": 9370,
+    "same_matrix_first_to_second": {
+      "corrected": 122,
+      "new_mistakes": 49,
+      "changed": 197
+    }
+  },
+  "down": {
+    "count": 10000,
+    "entries": {
+      "79": {
+        "correct": 9312,
+        "predictions_sha256": "06dba522291e0c309eeefbf373c91712128c4ccacee456023a88ddedd3f94980"
+      },
+      "86": {
+        "correct": 9103,
+        "predictions_sha256": "013dff9f4661a866caafbb3f214d00ea092a5252b0e394799bec7c7c441c782f"
+      }
+    },
+    "separate_control_to_two_pass": {
+      "corrected": 184,
+      "new_mistakes": 393,
+      "changed": 731
+    },
+    "first_pass_of_86_correct": 9062,
+    "same_matrix_first_to_second": {
+      "corrected": 137,
+      "new_mistakes": 96,
+      "changed": 278
+    }
+  },
+  "up": {
+    "count": 10000,
+    "entries": {
+      "79": {
+        "correct": 8936,
+        "predictions_sha256": "c1336931163939a51a38e456e1d1cd85849f8017a1a39e01c9ba2009a27005cd"
+      },
+      "86": {
+        "correct": 9100,
+        "predictions_sha256": "62717c11d62c5fda85e0753294ad7903a7c2a319d3eaabb51f3b88df0caece84"
+      }
+    },
+    "separate_control_to_two_pass": {
+      "corrected": 378,
+      "new_mistakes": 214,
+      "changed": 734
+    },
+    "first_pass_of_86_correct": 9078,
+    "same_matrix_first_to_second": {
+      "corrected": 117,
+      "new_mistakes": 95,
+      "changed": 261
+    }
+  },
+  "shifted": {
+    "count": 40000,
+    "entries": {
+      "79": {
+        "correct": 36977,
+        "predictions_sha256": "25e0fde42c534ba154318b93d8c943bfde2646c0ded93a989a155bcf258b3659"
+      },
+      "86": {
+        "correct": 37006,
+        "predictions_sha256": "e557790bff4f0b3249aea69ad29fa4503ed63c6b49423e81f4d03057bfbe587f"
+      }
+    }
+  },
+  "mnist-c/brightness": {
+    "count": 10000,
+    "entries": {
+      "79": {
+        "correct": 9459,
+        "predictions_sha256": "d5a7df11a4b77d180839e4f80665681d1216858a6fa56215f11e5440262aee21"
+      },
+      "86": {
+        "correct": 9471,
+        "predictions_sha256": "2a34057d8b52a87b5486b8310b0f4d3a847ce80064342707471ed3016f561555"
+      }
+    },
+    "separate_control_to_two_pass": {
+      "corrected": 213,
+      "new_mistakes": 201,
+      "changed": 489
+    },
+    "first_pass_of_86_correct": 9477,
+    "same_matrix_first_to_second": {
+      "corrected": 65,
+      "new_mistakes": 71,
+      "changed": 156
+    }
+  },
+  "mnist-c/canny_edges": {
+    "count": 10000,
+    "entries": {
+      "79": {
+        "correct": 8887,
+        "predictions_sha256": "4b8c29482478bf0519834c77b67e9f704c3c137999f9a42bf2c797f99b1d9500"
+      },
+      "86": {
+        "correct": 8869,
+        "predictions_sha256": "5fb16fe490bdc49542ef524b0a106dd543293af5e4e664fa8a7145111d4d7107"
+      }
+    },
+    "separate_control_to_two_pass": {
+      "corrected": 412,
+      "new_mistakes": 430,
+      "changed": 1017
+    },
+    "first_pass_of_86_correct": 8666,
+    "same_matrix_first_to_second": {
+      "corrected": 284,
+      "new_mistakes": 81,
+      "changed": 426
+    }
+  },
+  "mnist-c/dotted_line": {
+    "count": 10000,
+    "entries": {
+      "79": {
+        "correct": 8864,
+        "predictions_sha256": "f756966543167ee3f9f1cef9d65e106361651870c32ebb34853fb4ae21b5483c"
+      },
+      "86": {
+        "correct": 8740,
+        "predictions_sha256": "7e427fd10c9831db811880ddd843a5ac4b78b86f9086aeb1b816ab0acceb4e22"
+      }
+    },
+    "separate_control_to_two_pass": {
+      "corrected": 373,
+      "new_mistakes": 497,
+      "changed": 1059
+    },
+    "first_pass_of_86_correct": 8660,
+    "same_matrix_first_to_second": {
+      "corrected": 178,
+      "new_mistakes": 98,
+      "changed": 339
+    }
+  },
+  "mnist-c/fog": {
+    "count": 10000,
+    "entries": {
+      "79": {
+        "correct": 9076,
+        "predictions_sha256": "7279a8c72c6c71f043fdf4e0105eda2a29a672ff8a9c2f20368ffb666c0df0b8"
+      },
+      "86": {
+        "correct": 9149,
+        "predictions_sha256": "cba23aa385052caf57d753b8b3f778d4f756c31d9694cddbafe23c6b858afa6f"
+      }
+    },
+    "separate_control_to_two_pass": {
+      "corrected": 360,
+      "new_mistakes": 287,
+      "changed": 767
+    },
+    "first_pass_of_86_correct": 9122,
+    "same_matrix_first_to_second": {
+      "corrected": 104,
+      "new_mistakes": 77,
+      "changed": 214
+    }
+  },
+  "mnist-c/glass_blur": {
+    "count": 10000,
+    "entries": {
+      "79": {
+        "correct": 8725,
+        "predictions_sha256": "dc66b6e0afb4eccac41c99c7c9321b162e6eb224efbea1fccae2fd18f0fb10bf"
+      },
+      "86": {
+        "correct": 8658,
+        "predictions_sha256": "18f154622cbc777bd0ff45e7f9fb0987d460eb7e8a0c70aa669055a338c7b457"
+      }
+    },
+    "separate_control_to_two_pass": {
+      "corrected": 435,
+      "new_mistakes": 502,
+      "changed": 1127
+    },
+    "first_pass_of_86_correct": 8543,
+    "same_matrix_first_to_second": {
+      "corrected": 190,
+      "new_mistakes": 75,
+      "changed": 320
+    }
+  },
+  "mnist-c/impulse_noise": {
+    "count": 10000,
+    "entries": {
+      "79": {
+        "correct": 8526,
+        "predictions_sha256": "aaecd812fa5b13317085cab9c910695beadb1c56b2f045cecf4095387e852fb7"
+      },
+      "86": {
+        "correct": 8580,
+        "predictions_sha256": "b9b426a2101eb9b91e1d1805141af06c9f8c40d10fc53bdb7cbdbb1b16af2765"
+      }
+    },
+    "separate_control_to_two_pass": {
+      "corrected": 578,
+      "new_mistakes": 524,
+      "changed": 1345
+    },
+    "first_pass_of_86_correct": 8510,
+    "same_matrix_first_to_second": {
+      "corrected": 195,
+      "new_mistakes": 125,
+      "changed": 396
+    }
+  },
+  "mnist-c/motion_blur": {
+    "count": 10000,
+    "entries": {
+      "79": {
+        "correct": 7224,
+        "predictions_sha256": "0476c64ed0b9477f8e7748dad172bb3052fd51275e19639073e7e065173151ab"
+      },
+      "86": {
+        "correct": 7523,
+        "predictions_sha256": "1a619c68d3e60b1908e9907131946312699b4b5099d51610829958c34dba895f"
+      }
+    },
+    "separate_control_to_two_pass": {
+      "corrected": 851,
+      "new_mistakes": 552,
+      "changed": 1689
+    },
+    "first_pass_of_86_correct": 7370,
+    "same_matrix_first_to_second": {
+      "corrected": 349,
+      "new_mistakes": 196,
+      "changed": 700
+    }
+  },
+  "mnist-c/rotate": {
+    "count": 10000,
+    "entries": {
+      "79": {
+        "correct": 7679,
+        "predictions_sha256": "58a9b1b7f3c64c677ea4db492273acd252faf9b7ac35c21e539be51080bdb033"
+      },
+      "86": {
+        "correct": 7495,
+        "predictions_sha256": "052cf78a9bffd0b948c27cdc332a4628d899b0e7371df74ec4033f1eeae44a1e"
+      }
+    },
+    "separate_control_to_two_pass": {
+      "corrected": 530,
+      "new_mistakes": 714,
+      "changed": 1803
+    },
+    "first_pass_of_86_correct": 7519,
+    "same_matrix_first_to_second": {
+      "corrected": 194,
+      "new_mistakes": 218,
+      "changed": 582
+    }
+  },
+  "mnist-c/scale": {
+    "count": 10000,
+    "entries": {
+      "79": {
+        "correct": 7356,
+        "predictions_sha256": "82c98a885d0e7297268d959ed7d1032681aa0924e096b5bd9ebe183ff204a1b7"
+      },
+      "86": {
+        "correct": 7138,
+        "predictions_sha256": "0aa1b9d41332bd6f9f9fba7bb3a491d8cc11b0369b4f93e66068750cc0cbaf9e"
+      }
+    },
+    "separate_control_to_two_pass": {
+      "corrected": 752,
+      "new_mistakes": 970,
+      "changed": 2312
+    },
+    "first_pass_of_86_correct": 7374,
+    "same_matrix_first_to_second": {
+      "corrected": 142,
+      "new_mistakes": 378,
+      "changed": 694
+    }
+  },
+  "mnist-c/shear": {
+    "count": 10000,
+    "entries": {
+      "79": {
+        "correct": 8844,
+        "predictions_sha256": "66e8bfc66d57ef6e6657dc9add89c5832595919923d7a30ac9d30caf67a93490"
+      },
+      "86": {
+        "correct": 8648,
+        "predictions_sha256": "ae0760422264d1d11a0550f24b1e57464293b0b21fa5ad94162556cc8bce5061"
+      }
+    },
+    "separate_control_to_two_pass": {
+      "corrected": 393,
+      "new_mistakes": 589,
+      "changed": 1227
+    },
+    "first_pass_of_86_correct": 8619,
+    "same_matrix_first_to_second": {
+      "corrected": 148,
+      "new_mistakes": 119,
+      "changed": 334
+    }
+  },
+  "mnist-c/shot_noise": {
+    "count": 10000,
+    "entries": {
+      "79": {
+        "correct": 9420,
+        "predictions_sha256": "8acaf24ab193b83d6121d2852ad4f3e32b6bf176766d3c378c8586f3dc1d5694"
+      },
+      "86": {
+        "correct": 9403,
+        "predictions_sha256": "dcb54d84dad62fa96c39994970a124d67db9927fbf76126c7fa4a90ca8c41ada"
+      }
+    },
+    "separate_control_to_two_pass": {
+      "corrected": 217,
+      "new_mistakes": 234,
+      "changed": 531
+    },
+    "first_pass_of_86_correct": 9371,
+    "same_matrix_first_to_second": {
+      "corrected": 101,
+      "new_mistakes": 69,
+      "changed": 205
+    }
+  },
+  "mnist-c/spatter": {
+    "count": 10000,
+    "entries": {
+      "79": {
+        "correct": 8999,
+        "predictions_sha256": "114d1d2d20f2eca913625318f0117161578e3b51da92676ca91c976c5b5cc75c"
+      },
+      "86": {
+        "correct": 8988,
+        "predictions_sha256": "e887dad23a4b665c3170648905684555d5e61a681745bc82194b10800ec3bf40"
+      }
+    },
+    "separate_control_to_two_pass": {
+      "corrected": 357,
+      "new_mistakes": 368,
+      "changed": 870
+    },
+    "first_pass_of_86_correct": 8921,
+    "same_matrix_first_to_second": {
+      "corrected": 186,
+      "new_mistakes": 119,
+      "changed": 356
+    }
+  },
+  "mnist-c/stripe": {
+    "count": 10000,
+    "entries": {
+      "79": {
+        "correct": 5339,
+        "predictions_sha256": "b0ba911c87200b57d735c5ba048f43ec46e3ef13197254de71a061e03433e5f3"
+      },
+      "86": {
+        "correct": 5633,
+        "predictions_sha256": "5f7708174edf8169a0fa53396306fa6fe342342161f3de0adb6d83c2d5287161"
+      }
+    },
+    "separate_control_to_two_pass": {
+      "corrected": 982,
+      "new_mistakes": 688,
+      "changed": 2961
+    },
+    "first_pass_of_86_correct": 5686,
+    "same_matrix_first_to_second": {
+      "corrected": 255,
+      "new_mistakes": 308,
+      "changed": 806
+    }
+  },
+  "mnist-c/translate": {
+    "count": 10000,
+    "entries": {
+      "79": {
+        "correct": 3517,
+        "predictions_sha256": "88ba6d354770ca532cd69b2c1ad235c2a45313e9093a5cd90ea56fee08e8d0f6"
+      },
+      "86": {
+        "correct": 3558,
+        "predictions_sha256": "e08b0ebeae81310523be402fff11ebfe2acae12f2a7abd1f7f347cbe241e071a"
+      }
+    },
+    "separate_control_to_two_pass": {
+      "corrected": 845,
+      "new_mistakes": 804,
+      "changed": 3542
+    },
+    "first_pass_of_86_correct": 3529,
+    "same_matrix_first_to_second": {
+      "corrected": 231,
+      "new_mistakes": 202,
+      "changed": 836
+    }
+  },
+  "mnist-c/zigzag": {
+    "count": 10000,
+    "entries": {
+      "79": {
+        "correct": 8204,
+        "predictions_sha256": "eca1f74644791dca4c368e78038a130f0155559ef752b62139e02363b0cf6c4b"
+      },
+      "86": {
+        "correct": 8290,
+        "predictions_sha256": "5dd957f41341d6f18428ee3cc7d8a41f3de6a7d8590dcab4e815bc06c0e75d8f"
+      }
+    },
+    "separate_control_to_two_pass": {
+      "corrected": 635,
+      "new_mistakes": 549,
+      "changed": 1445
+    },
+    "first_pass_of_86_correct": 8195,
+    "same_matrix_first_to_second": {
+      "corrected": 260,
+      "new_mistakes": 165,
+      "changed": 499
+    }
+  },
+  "mnist-c": {
+    "count": 150000,
+    "entries": {
+      "79": {
+        "correct": 120119,
+        "predictions_sha256": "e04d7fd17166fc431a5edb37faf2de34a9f7b614c986cf2b633b5fb5afd7e302"
+      },
+      "86": {
+        "correct": 120143,
+        "predictions_sha256": "c52600cbea1aa624ab65b3ff21dc4fd28c66eacbda6d7c5b66436e15dcbec9ab"
+      }
+    }
+  }
+}

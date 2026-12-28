@@ -12,32 +12,38 @@ The space in `H U` is part of the model. The raw program uses [Jelly’s single-
 
 ## Additional handwriting
 
-On the 50,000 extra [QMNIST](https://github.com/facebookresearch/qmnist) digits the 80-byte program got **94.57%** and the 85-byte program got **95.19%**. The two-pass model got 549 more correct than its separately fitted one-pass control. [All scores, including shifts, corruptions and native ARM64](extra/README.md)
+On the 50,000 extra [QMNIST](https://github.com/facebookresearch/qmnist) digits the 80-byte program got **94.57%** and the 85-byte program got **95.19%**. The 103-byte two-pass model got 549 more correct than its separately fitted one-pass control. [Additional scores for the original nine programs and native ARM64](extra/README.md) · [310-bit comparison](compact_loop/README.md)
 
 ## Two ways to reuse computation
 
-- **Repeat a fixed operation.** All nine programs spend six bytes on a loop that repeatedly transposes the image and sums adjacent rows. After nine passes, the classifier extracts stroke orientations and scores the digit. With 318 readout bits and five fits per depth, the median validation accuracy rose from 93.39% at one pass to 95.23% at nine. [Depth experiment](six/README.md#did-nine-passes-help)
+- **Repeat a fixed operation.** All eleven programs spend six bytes on a loop that repeatedly transposes the image and sums adjacent rows. After nine passes, the classifier extracts stroke orientations and scores the digit. With 318 readout bits and five fits per depth, the median validation accuracy rose from 93.39% at one pass to 95.23% at nine. [Depth experiment](six/README.md#did-nine-passes-help)
 - **Repeat a learned operation.** The 103-byte experiment feeds ten scores back into the same 450 binary weights. A second update costs two code bytes. It corrected 233 mistakes and made 165 new ones compared with a separately fitted one-pass model, a net gain of 68. [Learned recurrence and control](reuse/README.md)
+
+## Can the learned loop fit below 87 bytes?
+
+Yes. With 310 bits the [86-byte feedback experiment](compact_loop) ran its matrix twice and got **94.94%**. The separately fitted [79-byte one-pass control](compact_loop/digit79.jelly) got **95.22%**, four correct answers short of 95.26%. On 50,000 additional digits the two programs finished one answer apart. At this smaller budget the extra pass offered no clear benefit. Both models use the same fixed nine-pass filter as the other entries.
 
 ## Results on the official test split
 
 | Program | Correct / 10,000 | Accuracy | Misses | Predictions |
 |---|---:|---:|---:|---|
+| [79 B · one pass](compact_loop/digit79.jelly) | 9,522 | 95.22% | 478 | [Digits](compact_loop/predictions79.bin) |
 | [80 B](six/digit80.jelly) | 9,526 | **95.26%** | 474 | [Digits](six/predictions80.bin) |
 | [81 B](six/digit81.jelly) | 9,509 | 95.09% | 491 | [Digits](six/predictions81.bin) |
 | [82 B](six/digit82.jelly) | 9,548 | 95.48% | 452 | [Digits](six/predictions82.bin) |
 | [83 B](six/digit83.jelly) | 9,554 | 95.54% | 446 | [Digits](six/predictions83.bin) |
 | [84 B](digit84.jelly) | 9,536 | 95.36% | 464 | [Digits](predictions84.bin) |
 | [85 B](digit85.jelly) | 9,570 | **95.70%** | 430 | [Digits](predictions85.bin) |
-| [86 B](digit86.jelly) | 9,558 | 95.58% | 442 | [Digits](predictions86.bin) |
+| [86 B · one pass](digit86.jelly) | 9,558 | 95.58% | 442 | [Digits](predictions86.bin) |
+| [86 B · two passes](compact_loop/digit86.jelly) | 9,494 | 94.94% | 506 | [Digits](compact_loop/predictions86.bin) |
 | [101 B · one pass](reuse/digit101.jelly) | 9,474 | 94.74% | 526 | [Digits](reuse/predictions101.bin) |
 | [103 B · two passes](reuse/digit103.jelly) | 9,542 | **95.42%** | 458 | [Digits](reuse/predictions103.bin) |
 
 The unmodified Jelly interpreter, NumPy and independent scalar C implementations agreed on every prediction. Each Jelly output was a one-element list containing a digit from 0 to 9, with no tied winners. The prediction files contain one unsigned byte per image in official test order.
 
-[Yen-Jen Wang](https://x.com/wangyenjen/status/2137519864122359994) reported 87 bytes at 95.06%. I [reran that program](extra/README.md#direct-comparison-with-the-linked-87-byte-program) in the same interpreter and got 9,506 correct. The 80-byte result saves seven bytes and gets 20 more right. [Solstice](https://x.com/SolsticeEm73365/status/2137418730401599770) reported 89 bytes at 95.28%. The 80-byte entry trails it by two correct answers. The 82-byte entry gets 20 more right in seven fewer bytes. These comparisons cover the two linked posts.
+[Yen-Jen Wang](https://x.com/wangyenjen/status/2137519864122359994) reported 87 bytes at 95.06%. I [reran that program](extra/README.md#direct-comparison-with-the-linked-87-byte-program) in the same interpreter and got 9,506 correct. The 80-byte result saves seven bytes and gets 20 more right. The later 79-byte control saves eight bytes and gets 16 more right. [Solstice](https://x.com/SolsticeEm73365/status/2137418730401599770) reported 89 bytes at 95.28%. The 80-byte entry trails it by two correct answers. The 82-byte entry gets 20 more right in seven fewer bytes. These comparisons cover the two linked posts.
 
-I [committed the six new programs as hex](https://github.com/Paulander/mnist-146/blob/c816c9dd52a06aa24b1ee4fcef183a69bcba2a4f/comparison.json) before their joint test. The table includes every one, including the 81-byte miss and the 101-byte control. The 84–86 byte entries and earlier experiments had already been tested on this public split. Fitting and model selection used only the official training archives. Training losses use the first 50,000 examples. The last 10,000 informed model selection repeatedly, and global feature scaling during training uses all 60,000 images. These are benchmark scores on a known dataset.
+I [committed six programs as hex](https://github.com/Paulander/mnist-146/blob/c816c9dd52a06aa24b1ee4fcef183a69bcba2a4f/comparison.json) before their joint test. The table reports all six, including the 81-byte miss and the 101-byte control. The 84–86 byte single-pass entries and earlier experiments had already been tested on this public split. I [locked the later 310-bit pair](https://github.com/Paulander/mnist-146/blob/f106a1350490932705e18633641522e7a30a31c1/compact_loop/locked.json) before testing those two together. Fitting and model selection used only the official training archives. Training losses use the first 50,000 examples. The last 10,000 informed model selection repeatedly, and global feature scaling during training uses all 60,000 images. These are benchmark scores on a known dataset.
 
 ## Reproduce the results
 
@@ -47,7 +53,7 @@ For a quick check, run this from a copy of the `transpose` branch with Python 3 
 python3 check_all.py --download
 ```
 
-This downloads the two test archives if needed, verifies their SHA-256 hashes, builds the C checks in a temporary directory, reads each raw program and compares all 90,000 guesses and all nine confusion matrices. It also checks the six new programs against the pre-test commit. Supply `--data PATH` for a directory containing the two gzip archives. The C check is a port. Use the command below to run the actual Jelly code.
+This downloads the two test archives if needed, verifies their SHA-256 hashes, builds the C checks in a temporary directory, reads each raw program and compares all 110,000 guesses plus the nine confusion matrices in the original comparison. It also checks the two pre-test commitments, including the [smaller pair](compact_loop/locked.json). Supply `--data PATH` for a directory containing the two gzip archives. The C check is a port. Use the command below to run the actual Jelly code.
 
 For the full check in Jelly and NumPy as well, run these additional commands in the same directory.
 
@@ -60,6 +66,7 @@ python3 check_all.py --download --jelly jellylanguage --workers 4
 
 | Experiments | Method and training instructions | Full test results |
 |---|---|---|
+| 79 and 86 bytes | [310 bits with and without feedback](compact_loop/README.md) | [Report](compact_loop/results.json) |
 | 80 to 83 bytes | [Six frequencies and 318–342 bits](six/README.md) | [Report](six/results.json) |
 | 84 to 86 bytes | [Seven frequencies and 350–366 bits](#where-the-bytes-go) | [Report](results.json) |
 | 101 and 103 bytes | [One or two passes with 450 bits](reuse/README.md) | [Report](reuse/results.json) |

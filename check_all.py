@@ -95,6 +95,47 @@ def check_study(study, sizes, locked, args, tmp, files, labels):
     return correct
 
 
+def check_compact(args, tmp, files, labels):
+    folder = ROOT / 'compact_loop'
+    lock = (folder / 'locked.json').read_bytes()
+    require(digest(lock) == '9114e27758dbf3f1356107d2e152e8f8aabacd97a8a0bf1167017449bf5fad89',
+            'Compact pre-test comparison changed')
+    meta = json.loads(lock)['entries']
+    report = json.loads((folder / 'results.json').read_text())['test']
+    require(report['count'] == len(labels), 'Incorrect test count')
+    binary = tmp / 'check-compact'
+    subprocess.run([os.environ.get('CC','cc'), '-std=c11', '-O3', 'check.c', '-o', binary, '-lm'],
+                   cwd=folder, check=True)
+    pixels = files[0].read_bytes()
+    require(struct.unpack('>4I',pixels[:16]) == (2051,len(labels),28,28), 'Bad images')
+    flags = []
+    guesses = []
+    for n in (79,86):
+        code = folder / f'digit{n}.jelly'
+        program = code.read_bytes()
+        row = report['entries'][str(n)]
+        expected = meta[str(n)]
+        require(len(program) == n and digest(program) == expected['sha256']
+                and program.hex() == expected['hex'], f'Bad compact program {n}')
+        pred = subprocess.run([binary,code],input=pixels[16:],stdout=subprocess.PIPE,check=True).stdout
+        require(len(pred) == len(labels) and max(pred)<10 and digest(pred)==row['predictions_sha256']
+                and pred==(folder/f'predictions{n}.bin').read_bytes(), 'Different compact predictions')
+        ok = [a==b for a,b in zip(labels,pred)]
+        require(sum(ok)==row['correct'], 'Wrong compact score')
+        print(f'compact_loop/{code.name}  {sum(ok)} / {len(labels)}, all predictions matched')
+        flags.append(ok)
+        guesses.append(pred)
+    counts = dict(corrected=sum(b and not a for a,b in zip(*flags)),
+                  new_mistakes=sum(a and not b for a,b in zip(*flags)),
+                  changed=sum(a!=b for a,b in zip(*guesses)))
+    require(counts==report['separate_control_to_two_pass'], 'Compact comparison mismatch')
+    if args.jelly:
+        subprocess.run([sys.executable, 'verify.py', '--data', args.data.resolve(),
+                        '--jelly', args.jelly.resolve(), '--workers', str(args.workers)],
+                       cwd=folder, check=True)
+    return len(flags)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--data', type=Path, default=ROOT / 'data', help='directory of MNIST .gz files')
@@ -113,11 +154,12 @@ def main():
         results = {}
         for study, sizes in STUDIES:
             results.update(check_study(study, sizes, frozen, args, tmp, files, labels))
+        compact = check_compact(args,tmp,files,labels)
     for a,b in [(80,85), (101,103)]:
         fixed = sum(y and not x for x,y in zip(results[a], results[b]))
         lost = sum(x and not y for x,y in zip(results[a], results[b]))
         print(f'{a} to {b} bytes, {fixed} corrected, {lost} newly missed, {fixed-lost:+} net')
-    print(f'{len(results)*len(labels):,} predictions checked.')
+    print(f'{(len(results)+compact)*len(labels):,} predictions checked.')
 
 
 if __name__ == '__main__':
