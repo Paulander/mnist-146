@@ -1,0 +1,138 @@
+{
+  "bytes": 146,
+  "code_bytes": 78,
+  "offset_bytes": 8,
+  "mask_bytes": 60,
+  "classifier_sha256": "edab948cb600ae8710cd8f9b61d675e43a1975270f1bc14a00d572e2f02c70ec",
+  "dataset_sha256": {
+    "t10k-images-idx3-ubyte.gz": "8d422c7b0a1c1c79245a5bcf07fe86e33eeafee792b84584aec276f5a2dbc4e6",
+    "t10k-labels-idx1-ubyte.gz": "f7ae60f92e00ec6debd23a6088c31dbd2371eca3ffa0defaefb259924204aec6"
+  },
+  "predictions_sha256": "4e8e8be38d1de4cc55c877bf5e97a5f5097e6ebf3811dc1b73241244d85c8f75",
+  "test_images": 10000,
+  "correct": 9537,
+  "accuracy_percent": 95.37,
+  "reference_digit_and_score_matches": 10000,
+  "confusion_matrix_actual_rows_predicted_columns": [
+    [
+      963,
+      0,
+      2,
+      0,
+      1,
+      0,
+      8,
+      1,
+      5,
+      0
+    ],
+    [
+      1,
+      1119,
+      5,
+      1,
+      1,
+      2,
+      1,
+      3,
+      2,
+      0
+    ],
+    [
+      2,
+      7,
+      976,
+      13,
+      4,
+      0,
+      2,
+      12,
+      16,
+      0
+    ],
+    [
+      0,
+      0,
+      4,
+      959,
+      0,
+      15,
+      0,
+      10,
+      14,
+      8
+    ],
+    [
+      4,
+      5,
+      2,
+      0,
+      939,
+      0,
+      6,
+      4,
+      9,
+      13
+    ],
+    [
+      7,
+      0,
+      0,
+      10,
+      0,
+      850,
+      4,
+      2,
+      16,
+      3
+    ],
+    [
+      9,
+      3,
+      0,
+      0,
+      3,
+      9,
+      933,
+      0,
+      1,
+      0
+    ],
+    [
+      0,
+      7,
+      15,
+      8,
+      1,
+      0,
+      0,
+      965,
+      12,
+      20
+    ],
+    [
+      15,
+      2,
+      10,
+      5,
+      3,
+      14,
+      7,
+      5,
+      890,
+      23
+    ],
+    [
+      5,
+      4,
+      1,
+      5,
+      18,
+      5,
+      0,
+      14,
+      14,
+      943
+    ]
+  ]
+}
