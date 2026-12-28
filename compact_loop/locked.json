@@ -1,0 +1,72 @@
+{
+  "jelly_commit": "70c9fd93ab009c05dc396f8cc091f72b212fb188",
+  "run": 503,
+  "selection": "Training archives only. Use the higher robustness score from the two checkpoints for each entry. Earlier, different programs were evaluated on the public test split.",
+  "comparison": "Same ten starts, 310 stored bits, 31 input features and optimization schedule. 79 bytes uses its matrix once. 86 bytes adds 1/16 of its ten first-pass scores to the first ten inputs and reads its matrix again. Report both results.",
+  "entries": {
+    "79": {
+      "stages": {
+        "init": [
+          139,
+          "6b91cbe4363035832fc523af60ee6831a28742fbe72a88cdf62d81b630f71d43"
+        ],
+        "paired": [
+          255,
+          "ba809cc5076745540ccc3853919ece3b30e5fbdec5d2bf4a8884443144e7b5cf"
+        ],
+        "graph": [
+          395,
+          "671f908ddbe53698f585da042328c6fbb94ddacd3cd6478990cf1892a87ca919"
+        ],
+        "augmented": [
+          566,
+          "356a92ec509addb427accd558796e93a2f2a215dd5bdf3ce8579aa92a4d3ed01"
+        ],
+        "mixed": [
+          709,
+          "58f389d7279f311f7115308bafe721e01a84e37662d9ee3055cab3281cdbe3a6"
+        ]
+      },
+      "selection_score": 1.740340934841633,
+      "training_correct": 47255,
+      "validation_correct": 9545,
+      "first_pass_validation_correct": 9545,
+      "validation_corrections": 0,
+      "validation_new_errors": 0,
+      "sha256": "16f12c437c966a2a7d8b14a7cdb8b0204231ca532e0f92bb35adf21b4acc6dc0",
+      "hex": "5a2b962439000a095f9616d849820989111f361c850d53e90c098a0d6909fe6ed7cb7133ec760c35676a4c28560332d4dc0b4d20edeb5a8d835fc06990501b11868d95cec927fd42733331e9464dfd"
+    },
+    "86": {
+      "stages": {
+        "init": [
+          139,
+          "6b91cbe4363035832fc523af60ee6831a28742fbe72a88cdf62d81b630f71d43"
+        ],
+        "paired": [
+          259,
+          "26adec20b8fe1ff9527b4d9088d89e8b9c87b5da3df97b87231124f47639c198"
+        ],
+        "graph": [
+          479,
+          "d8c7fed84f61653faca211ae5b5195325edfbfb0957f194732432bb73008f889"
+        ],
+        "augmented": [
+          649,
+          "a8e3db51c2194147649c352ee8a4b969c19016fee2ad0630eadb48c09bb2ebaf"
+        ],
+        "mixed": [
+          865,
+          "87fd0d4ca78792d55d6b1e6fd594d30fb5b4f8082d7202c3ad6323aa52a48cfc"
+        ]
+      },
+      "selection_score": 1.7391610129530513,
+      "training_correct": 47169,
+      "validation_correct": 9560,
+      "first_pass_validation_correct": 9515,
+      "validation_corrections": 90,
+      "validation_new_errors": 45,
+      "sha256": "21d909346caa0a4e17db7978c83d0d6c71212142dccbde99fad1af2ba945189a",
+      "hex": "5a2b962439000a095f9616d849820989111f361c850d53e90c098a0d694609fe64f426599b7548b02889b960e3d557001fbf8fdedb4b070c4ecc41deb9daaf101174ea986a8b3ffd4273063331e91c842b0908e94dfd"
+    }
+  }
+}
