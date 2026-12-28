@@ -1,16 +1,68 @@
-# Nine passes in 84 bytes
+# MNIST in 80 bytes
 
-**The 84-byte Jelly program gets 9,536 of 10,000 official MNIST test digits right. The 85-byte version gets 9,570.** Code and learned weights are included. Each program takes a single 28 × 28 matrix of raw grayscale bytes. Its output is a one-element list containing the winning digit, 0 to 9, on every image in this test.
+**9,526 of 10,000 test digits correct.** The [80-byte Jelly program](six/digit80.jelly) hits 95.26% with the trained weights inside the code. The [85-byte version](digit85.jelly) reaches **95.70%**. Each takes a single 28 × 28 matrix of raw grayscale bytes.
 
-| Program | Correct | Test accuracy | Misses | Predictions |
+```text
+Z+Ɲ$9¡½µ_ƝæịI²µ⁹×þ6÷⁵ÆSḋ€µ⁺Æiµ“Ʋạ~RɓỌÑ¥ct<ȯ}-ĠɼlÄƭ7Ż¹H Uċ¹ƭ%@ḥƈḟ÷ỴḶẇ)ʂƓ’Bœs⁵ḋFM’
+```
+
+[Copy the exact text](six/digit80.utf8) · [See the 80-byte breakdown](six/README.md) · [Run the C check](check_all.py) · [Inspect all 10,000 guesses](six/predictions80.bin)
+
+The space in `H U` is part of the model. The raw program uses [Jelly’s single-byte code page](https://github.com/DennisMitchell/jellylanguage/tree/70c9fd93ab009c05dc396f8cc091f72b212fb188). The text above takes 150 bytes in UTF-8. The size excludes the interpreter, input and evaluation harness. The separate [machine-code experiment](https://github.com/Paulander/mnist-146/tree/parity) gets 95.53% in 142 bytes of IA-32 or 226 bytes of native ARM64, including its weights.
+
+## Two ways to reuse computation
+
+- **Repeat a fixed operation.** All nine programs spend six bytes on a loop that repeatedly transposes the image and sums adjacent rows. After nine passes, the classifier extracts stroke orientations and scores the digit. With 318 readout bits and five fits per depth, the median validation accuracy rose from 93.39% at one pass to 95.23% at nine. [Depth experiment](six/README.md#did-nine-passes-help)
+- **Repeat a learned operation.** The 103-byte experiment feeds ten scores back into the same 450 binary weights. A second update costs two code bytes. It corrected 233 mistakes and made 165 new ones compared with a separately fitted one-pass model, a net gain of 68. [Learned recurrence and control](reuse/README.md)
+
+## Results on the official test split
+
+| Program | Correct / 10,000 | Accuracy | Misses | Predictions |
 |---|---:|---:|---:|---|
-| [84 bytes](digit84.jelly) | 9,536 | **95.36%** | 464 | [Raw digits](predictions84.bin) |
-| [85 bytes](digit85.jelly) | 9,570 | **95.70%** | 430 | [Raw digits](predictions85.bin) |
-| [86 bytes](digit86.jelly) | 9,558 | **95.58%** | 442 | [Raw digits](predictions86.bin) |
+| [80 B](six/digit80.jelly) | 9,526 | **95.26%** | 474 | [Digits](six/predictions80.bin) |
+| [81 B](six/digit81.jelly) | 9,509 | 95.09% | 491 | [Digits](six/predictions81.bin) |
+| [82 B](six/digit82.jelly) | 9,548 | 95.48% | 452 | [Digits](six/predictions82.bin) |
+| [83 B](six/digit83.jelly) | 9,554 | 95.54% | 446 | [Digits](six/predictions83.bin) |
+| [84 B](digit84.jelly) | 9,536 | 95.36% | 464 | [Digits](predictions84.bin) |
+| [85 B](digit85.jelly) | 9,570 | **95.70%** | 430 | [Digits](predictions85.bin) |
+| [86 B](digit86.jelly) | 9,558 | 95.58% | 442 | [Digits](predictions86.bin) |
+| [101 B · one pass](reuse/digit101.jelly) | 9,474 | 94.74% | 526 | [Digits](reuse/predictions101.bin) |
+| [103 B · two passes](reuse/digit103.jelly) | 9,542 | **95.42%** | 458 | [Digits](reuse/predictions103.bin) |
 
-All 30,000 predictions matched in the unmodified Jelly interpreter, NumPy and a separate C implementation. Every test image had a unique winner. [Results and confusion matrices](results.json) · [Frozen program hashes](frozen.json) · [Training and selection](selection.json)
+The unmodified Jelly interpreter, NumPy and independent scalar C implementations agreed on every prediction. Each Jelly output was a one-element list containing a digit from 0 to 9, with no tied winners. The prediction files contain one unsigned byte per image in official test order.
 
-[Yen-Jen Wang’s post](https://x.com/wangyenjen/status/2137519864122359994) reports 87 Jelly bytes and 95.06%. The 84-byte entry saves three bytes and gets 30 more images right. It also exceeds the 95.28% reported for [Solstice’s 89-byte entry](https://x.com/SolsticeEm73365/status/2137418730401599770). These comparisons cover the two linked posts.
+[Yen-Jen Wang](https://x.com/wangyenjen/status/2137519864122359994) reported 87 bytes at 95.06%. The 80-byte result saves seven bytes and gets 20 more right. [Solstice](https://x.com/SolsticeEm73365/status/2137418730401599770) reported 89 bytes at 95.28%. The 80-byte entry trails it by two correct answers. The 82-byte entry gets 20 more right in seven fewer bytes. These comparisons cover the two linked posts.
+
+I [committed the six new programs as hex](https://github.com/Paulander/mnist-146/blob/c816c9dd52a06aa24b1ee4fcef183a69bcba2a4f/comparison.json) before their joint test. The table includes every one, including the 81-byte miss and the 101-byte control. The 84–86 byte entries and earlier experiments had already been tested on this public split. Fitting and model selection used only the official training archives. Training losses use the first 50,000 examples. The last 10,000 informed model selection repeatedly, and global feature scaling during training uses all 60,000 images. These are benchmark scores on a known dataset.
+
+## Reproduce the results
+
+For a quick check, run this from a copy of the `transpose` branch with Python 3 and a C11 compiler.
+
+```sh
+python3 check_all.py --download
+```
+
+This downloads the two test archives if needed, verifies their SHA-256 hashes, builds the C checks in a temporary directory, reads each raw program and compares all 90,000 guesses and all nine confusion matrices. It also checks the six new programs against the pre-test commit. Supply `--data PATH` for a directory containing the two gzip archives. The C check is a port. Use the command below to run the actual Jelly code.
+
+For the full check in Jelly and NumPy as well, run these additional commands in the same directory.
+
+```sh
+python3 -m pip install numpy==2.3.5
+git clone https://github.com/DennisMitchell/jellylanguage.git
+git -C jellylanguage checkout 70c9fd93ab009c05dc396f8cc091f72b212fb188
+python3 check_all.py --download --jelly jellylanguage --workers 4
+```
+
+| Experiments | Method and training instructions | Full test results |
+|---|---|---|
+| 80 to 83 bytes | [Six frequencies and 318–342 bits](six/README.md) | [Report](six/results.json) |
+| 84 to 86 bytes | [Seven frequencies and 350–366 bits](#where-the-bytes-go) | [Report](results.json) |
+| 101 and 103 bytes | [One or two passes with 450 bits](reuse/README.md) | [Report](reuse/results.json) |
+
+## 84 through 86 bytes
+
+These three entries use seven sine frequencies per axis and a single binary readout. Their files live in this directory. The smaller models and the learned recurrence have their own directories.
 
 ## Complete 84-byte program
 
@@ -39,7 +91,7 @@ The 84-byte entry uses ten rows of 35 bits. At 85 bytes there are nine rows of 3
 
 The 85-byte fit corrects 160 mistakes from the 84-byte fit and introduces 126 new ones. The resulting gain of 34 is specific to these independently fitted classifiers. The extra byte at 86 did not improve the test score.
 
-## Did looping help?
+## Did looping help at 84 bytes?
 
 With a fixed 350-bit readout budget, the median rose from **93.63% at one pass to 95.18% at nine**. That is 155 additional correct classifications on 10,000 validation images. Seven passes came within five images of nine. By 17 passes the median fell to 93.32%.
 
@@ -60,9 +112,9 @@ Each depth got the same five seeds and 16 optimization epochs per seed. The imag
 | 15 | 9,423 | 94.23% |
 | 17 | 9,332 | 93.32% |
 
-## How the programs were chosen
+## How the 84–86 byte programs were chosen
 
-All fitting uses the official 60,000-image **training split**. The first 50,000 provide the optimization examples. The last 10,000 provide validation scores and help rank candidates. This validation set has been reused, so its score can overstate performance on new data.
+All fitting uses the official 60,000-image **training split**. The first 50,000 provide the optimization examples. The last 10,000 provide validation scores and help rank candidates. The global training scale also uses all 60,000 training images. This validation set has been reused, so its score can overstate performance on new data.
 
 | Jelly bytes | Fitting | Validation | Official test |
 |---:|---:|---:|---:|
@@ -74,7 +126,7 @@ The search began with binary least squares and a beam of possible rows. The next
 
 This experiment compared five combinations of size and row layout, totaling 5,251 distinct fits across those runs. One program per byte count was [frozen](frozen.json) before the joint official test run. All three scores are shown. Other models in the project had already been evaluated on the public test set, including the [earlier eight-pass version](https://github.com/Paulander/mnist-146/tree/eight). The model search only loads the training archives.
 
-## Verify all three entries
+## Verify the 84–86 byte entries
 
 Run these commands from this directory. The reference environment used Python 3.12, NumPy 2.3.5 and Apple Silicon. The verification script checks the hashes of the two test archives, the programs and their UTF-8 transcriptions. It executes each program separately on every image and compares the predictions and confusion matrices against the published files.
 
@@ -100,7 +152,7 @@ do
 done
 ```
 
-## Train from scratch
+## Train the 84–86 byte entries from scratch
 
 The training scripts require a C++17 compiler. The first command fits the three selected layouts, starting without saved weights. Add `--all-layouts` to compare the two alternative splits as well. The second command independently repeats the depth controls.
 

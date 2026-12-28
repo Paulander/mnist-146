@@ -1,0 +1,57 @@
+{
+  "jelly_commit": "70c9fd93ab009c05dc396f8cc091f72b212fb188",
+  "training": [
+    0,
+    49999
+  ],
+  "validation": [
+    50000,
+    59999
+  ],
+  "entries": {
+    "80": {
+      "bytes": 80,
+      "sha256": "d59c2c9c884d28128b1609b8fc1e667ec38919385159cf055768479a4f128ebc",
+      "balanced": true,
+      "bit_count": 318,
+      "features": 32,
+      "training_correct": 47328,
+      "validation_correct": 9574,
+      "run": 385,
+      "selection_score": 1.7460869960509653
+    },
+    "81": {
+      "bytes": 81,
+      "sha256": "d2eecb4fdcf4d34117db1d815d36bf42485fd8572ca9aa26c232522de4661c66",
+      "balanced": false,
+      "bit_count": 326,
+      "features": 33,
+      "training_correct": 47394,
+      "validation_correct": 9598,
+      "run": 382,
+      "selection_score": 1.748901474499827
+    },
+    "82": {
+      "bytes": 82,
+      "sha256": "2ec32a10e59398784ecdb9e7669db0d26c4e181f99e40780e048294321ab877b",
+      "balanced": true,
+      "bit_count": 334,
+      "features": 34,
+      "training_correct": 47458,
+      "validation_correct": 9581,
+      "run": 381,
+      "selection_score": 1.75108718748532
+    },
+    "83": {
+      "bytes": 83,
+      "sha256": "f87da02e30e2194f29bc817702d49843c8b2a374185971d220befedf098c1aea",
+      "balanced": true,
+      "bit_count": 342,
+      "features": 35,
+      "training_correct": 47518,
+      "validation_correct": 9593,
+      "run": 379,
+      "selection_score": 1.7541466077829797
+    }
+  }
+}

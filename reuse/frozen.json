@@ -1,0 +1,31 @@
+{
+  "jelly_commit": "70c9fd93ab009c05dc396f8cc091f72b212fb188",
+  "training": [
+    0,
+    49999
+  ],
+  "validation": [
+    50000,
+    59999
+  ],
+  "entries": {
+    "101": {
+      "bytes": 101,
+      "sha256": "1657dfd9b71ba8029d558171ddc8149970cf9f2b971775c3d4a0b7f6f45315ec",
+      "passes": 1,
+      "width": 45,
+      "bit_count": 450,
+      "training_correct": 46972,
+      "validation_correct": 9511
+    },
+    "103": {
+      "bytes": 103,
+      "sha256": "f11eee7919df30b43175304e3678d96b0d6f6c78bfbd4659e9171bd5eba0d32c",
+      "passes": 2,
+      "width": 45,
+      "bit_count": 450,
+      "training_correct": 47529,
+      "validation_correct": 9586
+    }
+  }
+}
