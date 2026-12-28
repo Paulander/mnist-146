@@ -3,3 +3,4 @@ data/
 check
 *.o
 .DS_Store
+jellylanguage/

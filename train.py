@@ -1,106 +1,246 @@
-"""Replay the last search from a recorded warm start using the training split alone."""
-import argparse
-import os
+"""Fit seven rounds of paired readout updates from the saved training population."""
 from pathlib import Path
-
+import os, subprocess, sys, tempfile, ctypes as ct, argparse
 os.environ['VECLIB_MAXIMUM_THREADS']='1'
 os.environ['OPENBLAS_NUM_THREADS']='1'
-import numpy as np
-from ablate import read, ROOT, require
-from binary import Joint, bits, report, unpack, weighted
+from ablate import read, require, HERE, np
+from binary import free_bits, unpack, weighted, search
 
-# 3 pairs in execution order. These are fixed during the final 450-bit search.
-PAIRS = (115, 90, 64, 147, 119, 62)
+def load_lib():
+    with tempfile.TemporaryDirectory() as tmp:
+        target=Path(tmp)/'duels.so'
+        options=['-dynamiclib'] if sys.platform=='darwin' else ['-shared','-fPIC']
+        subprocess.run(['c++','-std=c++17','-O3','-ffast-math',*options,str(HERE/'duels.cpp'),'-o',str(target)],check=True)
+        return ct.CDLL(str(target))
 
-def features(images,mode='state'):
-    """The difference between the two available energies is sufficient to fit a bit."""
-    data=np.frombuffer(images,'u1').reshape(-1,784)
-    table=np.array(PAIRS).reshape(3,2)
-    result=[]
-    origin=np.array([112*r+5*c for r in range(5) for c in range(3)])
-    indices=origin[:,None,None]+np.arange(7)[:,None]*28+np.arange(8)
-    for begin in range(0,len(data),512):
-        x=data[begin:begin+512].astype('i2')
-        fixed=x[:,indices+118]
-        def energy(b):
-            diff=np.abs(fixed-x[:,indices+b]).sum(axis=3,dtype=np.int32)
-            if mode=='sum':
-                return diff.sum(2,dtype=np.int32)
-            state=score=0
-            for line in (range(6,-1,-1) if mode=='reverse' else range(7)):
-                state=(state+diff[:,:,line]+1)//2
-                score=score+state
-            return score
-        result.append(np.hstack([energy(b)-energy(a) for a,b in table]))
-    return np.vstack(result).astype('f')/2000.
+library=load_lib()
+def features(x):
+    """Use single precision while fitting. Test inference uses the Jelly interpreter."""
+    kernel=np.sin(np.outer(np.arange(1,8),np.arange(1,29))/10.).astype('f')[:,:24]
+    arrays=[]
+    for patch in np.array_split(x,1+len(x)//1024):
+        u=patch.astype('f')
+        for _ in range(8):
+            u=(u[:,1:]+u[:,:-1]).transpose(0,2,1)
+        u=np.sqrt(u).transpose(0,2,1)
+        a=np.zeros_like(u)
+        b=np.zeros_like(u)
+        a[:,:-1]=u[:,:-1]-u[:,1:]
+        b[:,:,:-1]=u[:,:,1:]-u[:,:,:-1]
+        a[:,-1]=b[:,-1]
+        b[:,-1]=0
+        z=a+b*1j
+        z=z*z
+        data=kernel@np.stack([z.real,z.imag],1)@kernel.T
+        arrays.append(np.stack([data[:,0],data[:,1]],-1).reshape(len(u),-1)[:,:35].copy())
+    A=np.vstack(arrays)
+    A/=float(np.sqrt(np.mean(np.abs(A)**2,dtype='d')))
+    return A
 
-def restrictions():
-    """The first eight bits come from RET, the last two from the first offset."""
-    m=np.zeros(450,'f')
-    m[:8]=np.unpackbits(np.array([0xc3],'u1'),bitorder='little').astype('f')*2-1
-    m[-2:]=np.unpackbits(np.array([PAIRS[0]],'u1'),bitorder='little')[:2].astype('f')*2-1
-    return m.reshape(10,45)[::-1].T.copy()
+def probs(X, W):
+    P = X @ W
+    P -= P.max(1, keepdims=True)
+    np.exp(P, out=P)
+    P /= P.sum(1, keepdims=True)
+    return P
+
+def margin(z, s, a, w, d, h, b):
+    out = np.zeros(len(z), 'f')
+    t = [np.ascontiguousarray(q, 'f') for q in (z, s, a, w)]
+    assert t[0].shape == (len(z), len(s)) and len(a) == len(w) == len(s)
+    ptr = lambda q: ct.c_void_p(q.ctypes.data)
+    library.margin(len(s), len(z), *[ptr(q) for q in t], ct.c_float(1 / d), ct.c_float(h), ct.c_float(b), ptr(out))
+    return out
+
+def paired(A, B, Z, y, j, k, weight, width, slack, hard):
+    assert width > slack >= 0 and hard >= 0 and (j != k)
+    A = np.ascontiguousarray(A, 'f')
+    B = np.ascontiguousarray(B, 'f')
+    n, p = A.shape
+    q = B.shape[1]
+    assert len(y) == len(B) == len(Z) == n and len(weight) == n
+    out = np.empty((p, q), 'f')
+    t = np.where(y == j, 0, np.where(y == k, 1, 2)).astype('i')
+    r = Z[np.arange(n), y].astype('f')
+    U = Z.copy()
+    U[:, [j, k]] = -1000000000.0
+    U[np.arange(n), y] = -1000000000.0
+    m = U.max(1).astype('f')
+    weight = np.ascontiguousarray(weight, 'f')
+    ptr = lambda x: ct.c_void_p(x.ctypes.data)
+    code = library.duels(n, p, q, ptr(A), ptr(B), ptr(t), ptr(r), ptr(m), ptr(weight), ct.c_float(width), ct.c_float(slack), ct.c_float(hard), ptr(out))
+    assert not code
+    return out
+
+class Propose:
+    """Propose binary rows using conditional curvature, then compare pairs by margin."""
+
+    def __init__(self, F, y, pattern=None, samples=50000):
+        self.F = F
+        self.y = y
+        X = self.X = F[:samples].astype('f').copy()
+        self.Y = np.eye(10, dtype='f')[y[:samples]]
+        self.N = len(X)
+        self.n = n = X.shape[1]
+        D = X.astype('d')
+        G = D.T @ D
+        self.G = G.astype('f')
+        reg = float(0.0001 * np.trace(G) / n)
+        self.reg = np.eye(n, dtype='f') * reg
+        self.pattern = pattern
+        self.free = [np.flatnonzero(self.pattern[:, i] == 0) for i in range(10)]
+
+    def rows(self, V, Z, c, r, bag, scale, alp, width, slack, hard, maxrows=40, repeat=2):
+        ix = self.free[c]
+        X = self.X
+        N = self.N
+        Y = self.y[:N]
+        x = V[:, c]
+        alt = Z.copy()
+        alt[:, c] = -1000000000.0
+        ma = alt.max(1)
+        J = alt.argmax(1)
+        t = self.Y[:, c]
+        off = ma * scale + np.log(np.exp((alt - ma[:, None]) * scale).sum(1))
+        bad = (off - Z[np.arange(N), Y] * scale) * (1.0 - t)
+        variants = [x[None]]
+        for i in range(repeat):
+            ids = r.integers(N, size=17800)
+            a = X[ids]
+            u = x * scale
+            if i and r.random() < 0.48:
+                u = u + r.normal(size=self.n).astype('f') * r.uniform(0.06, 0.32)
+            for _ in range(r.choice([1, 1, 2, 3])):
+                p = 1.0 / (1.0 + np.exp(np.clip(off[ids] - a @ u, -75.0, 75.0)))
+                prob = (t[ids] * p + (1.0 - t[ids]) * (1.0 - p)) * np.exp(-bad[ids])
+                w = (prob + 1e-06) ** (alp * r.uniform(0.65, 1.16))
+                g = a.T @ ((t[ids] - p) * w)
+                H = a.T @ (a * (p * (1.0 - p) * w)[:, None]) + len(a) / N * (self.reg * 0.13 + self.G * r.uniform(1.5e-05, 0.00026))
+                u += np.linalg.solve(H, g) * r.uniform(0.66, 1.12)
+            g = H @ (u - scale * self.pattern[:, c])
+            H = H[np.ix_(ix, ix)]
+            order = r.permutation(len(ix)) if r.random() < 0.54 else np.argsort(np.linalg.inv(H).diagonal() * r.uniform(0.3, 1.7, size=len(ix)))
+            vals = search(H, g[ix], scale, (-1.0, 1.0), 1750, 91, order)
+            choices = np.broadcast_to(x, (len(vals), self.n)).copy()
+            choices[:, ix] = np.sign(vals)
+            variants.append(choices)
+        if r.random() < 0.9:
+            i1, i2 = np.triu_indices(len(ix))
+            e = np.eye(len(ix), dtype='f')
+            flips = np.maximum(e[i1], e[i2])
+            v = x[ix] * (1.0 - 2.0 * flips)
+            cost = (v @ H * v).sum(1) * 0.5 * scale - v @ g[ix]
+            v1 = np.broadcast_to(x, (70, self.n)).copy()
+            v1[:, ix] = v[np.argpartition(cost, 70)[:70]]
+            variants.append(v1)
+        rows = bag[c]
+        if len(rows) > 190:
+            rows = rows[np.r_[:80, r.choice(np.arange(80, len(rows)), 110, False)]]
+        variants.append(rows)
+        W = np.vstack(variants)
+        ids = np.sort(np.unique(np.packbits(W > 0, axis=1), axis=0, return_index=True)[1])
+        W = W[ids]
+        sub = r.integers(N, size=8600)
+        weight = ((J[sub] == Y[sub]) | t[sub].astype(bool)).astype('f')
+        vals = margin(W @ X[sub].T, t[sub] * 2.0 - 1.0, ma[sub], weight, width, slack, hard)
+        vals += r.gumbel(size=len(W)).astype('f') * r.uniform(0.0, 0.0007)
+        p = np.argsort(-vals)
+        ids = np.r_[0, p[:maxrows - 5], np.arange(1, min(9, len(W)))]
+        keep = ids[np.sort(np.unique(ids, return_index=True)[1])][:maxrows]
+        return W[keep]
+
+    def improve(self, V, r, scale, alp, nz, bag, width=1.3, slack=0.37, hard=0.2, maxrows=40, repeat=2):
+        X = self.X
+        N = self.N
+        Y = self.y[:N]
+        V = np.sign(V).copy()
+        Z = X @ V
+        P = probs(X, V * scale)
+        C = P.T @ P
+        rest = list(r.permutation(10))
+        ch = 0
+        weights = r.uniform(0.88, 1.12, size=N).astype('f') if nz else np.ones(N, 'f')
+        while rest:
+            j = rest.pop()
+            if len(rest) > 1 and r.random() < 0.79:
+                p = C[j, rest] ** r.uniform(0.7, 3.0)
+                k = rest.pop(r.choice(len(rest), p=p / p.sum()))
+            else:
+                k = rest.pop()
+            A = self.rows(V, Z, j, r, bag, scale, alp, width, slack, hard, maxrows, repeat)
+            B = self.rows(V, Z, k, r, bag, scale, alp, width, slack, hard, maxrows, repeat)
+            ZA = X @ A.T
+            ZB = X @ B.T
+            S = paired(ZA, ZB, Z, Y, j, k, weights, width, slack, hard)
+            if nz:
+                S += r.gumbel(size=S.shape) * nz
+            a, b = np.unravel_index(S.argmax(), S.shape)
+            if a:
+                V[:, j] = A[a]
+                Z[:, j] = ZA[:, a]
+                ch += 1
+            if b:
+                V[:, k] = B[b]
+                Z[:, k] = ZB[:, b]
+                ch += 1
+        return (V, ch)
 
 def encode(w):
-    selectors=(w.T[::-1].ravel()>0).astype('u1')
-    table=np.array(PAIRS,'u1').reshape(3,2).ravel()
-    require(np.array_equal(selectors[-2:],np.unpackbits(table,bitorder='little')[:2]),'Last two bits disagree')
-    prefix=np.packbits(selectors[:-2],bitorder='little').tobytes()
-    require(prefix[0]==0xc3,'First byte must be RET')
-    return prefix+table.tobytes()
+    digits=(w.T.ravel()>0).astype(int)
+    require(digits[0]==1 and len(digits)==350,'Expected 350 bits')
+    n=int(''.join(map(str,digits)),2)
+    raw=[]
+    while n:
+        n,d=divmod(n-1,250)
+        raw.append(d)
+    return bytes(raw[::-1])
 
-def replay(A,y,initial,stop=(9,-1),seed=80551):
-    bank={}
-    pattern=restrictions()
-    def objective(rec):
-        v=rec[1]
-        return v[0]+.31*v[4]-.15*(v[1]+.3*v[5])-.19*(v[2]+.3*v[6])
-    for u in range(stop[0]+1):
-        r=np.random.default_rng(seed+u)
-        kind=['raw','sqrt','rms','raw','l1','lmax','sqrt','raw'][u%8]
-        s=r.uniform(.53,.71)
-        F=weighted(A,kind) if kind!='raw' else A
-        if kind!='raw':F=F*np.sqrt((A*A).mean())
-        solver=Joint(F,y,pattern)
-        top=sorted(bank.values(),key=lambda rec:-objective(rec))[:20]
-        if u==0:
-            V=unpack(initial,45)
-        elif r.random()<.30:
-            V=solver.init(r,s,1600)
-        else:
-            V=unpack(top[int(r.random()**2*len(top))][0],45)
-            if r.random()<.7:
-                U=unpack(top[int(r.random()**2*len(top))][0],45) if r.random()<.6 else unpack(initial,45)
-                V=np.where(r.random((1,10))<r.uniform(.12,.70),U,V)
-        maxnoise=float(10**r.uniform(-3.88,-3.12))
-        peak=float(r.uniform(.39,.75))
-        # Epoch -1 is the new or recombined genome, before any local search.
-        for i in range(-1,23):
-            t=i/22
-            alpha=.0 if t<.50 else (.21 if t<.68 else peak)
-            temp=maxnoise*((.55-t)/.55)**1.35 if t<.55 else maxnoise*.29*((1-t)/.45)**1.25
-            group=1 if (u==0 or r.random()<.70) else 2
-            if i==-1:
-                V=np.where(pattern,pattern,np.sign(V))
-            elif group==1:
-                V,_=solver.step(V,r,s*(1+alpha*.96),alpha,temp,1550,34,bs=20000 if t<.53 else 42000,evals=12,disturb=.12)
-            else:
-                V,_=solver.pair(V,r,s*(1+alpha*.96),alpha,temp,1700,38,bs=16500 if t<.53 else 36000,evals=9,group=group,frac=r.uniform(.47,.86),guided=.77)
-            h=bits(V)
-            if h not in bank:
-                bank[h]=(h,report(A,y,np.sign(V)*.72))
-            if (u,i)==stop:
-                return encode(V)
-        print('Finished population step',u,'unique candidates',len(bank),flush=True)
+def replay(x,y):
+    # First line ranks the resampling pool. Other lines encode earlier sign matrices.
+    lines=(HERE/'population.txt').read_text().splitlines()
+    X=np.stack([unpack(b,35) for b in lines[1:]])
+    take=list(map(int,lines[0].split()))
+    bag=[]
+    for j in range(10):
+        sub=X[:,:,j]
+        first=np.unique(sub,axis=0,return_index=True)[1]
+        bag.append(sub[np.sort(first)])
+    A=features(x)
+    G=A[:50000].astype('d').T@A[:50000].astype('d')/50000
+    det=np.log(np.linalg.eigvalsh(G+.02*np.eye(len(G)))).mean()
+    scale=float(np.clip(1.38*np.exp(-.4*(det+1.99)),.53,2.4))
+    rng=np.random.default_rng(839461)
+    kind=rng.choice(['sqrt','l1','rms','raw','raw','raw','l1','sqrt','inv'])
+    F=weighted(A,kind)
+    gain=scale*rng.uniform(.71,.99)
+    solver=Propose(F,y,free_bits(35,350))
+    def pick():
+        return X[take[int(rng.random()**2.5*len(take))]].copy()
+    V=pick()
+    if rng.random()<.8:
+        V=np.where(rng.random((1,10))<rng.uniform(.21,.6),pick(),V)
+    noise=float(10**rng.uniform(-3.64,-2.95))
+    hard=rng.uniform(.08,1.1)
+    slack=rng.uniform(.06,.50)
+    hi=rng.uniform(2.4,4.7)
+    lo=rng.uniform(.19,.89)
+    for epoch in range(7):
+        t=epoch/10
+        width=hi*(1.-t)**1.17+lo
+        alpha=0. if epoch<3 else .24
+        V,num=solver.improve(V,rng,gain*(1+alpha*.85),alpha,noise*(1-t)**1.2,bag,
+                             width,slack*(1.-t),hard*t**2,maxrows=38 if epoch<6 else 48,
+                             repeat=1 if epoch<5 else 2)
+        print(epoch+1,'changed rows',num,'correct on fitting split',int(((A[:50000]@V).argmax(1)==y[:50000]).sum()),flush=True)
+    return V
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--data',type=Path,default=ROOT/'data')
+    p.add_argument('--data',type=Path,default=HERE/'data')
     p.add_argument('--download',action='store_true')
     a=p.parse_args()
-    x,y=read(a.data,a.download)
-    start=(ROOT/'initial.hex').read_text().strip()
-    payload=replay(features(x),np.frombuffer(y,'u1'),start)
-    print('Learned payload',payload.hex(),flush=True)
-    require(payload==(ROOT/'classifier.bin').read_bytes()[80:],'Replay diverged. BLAS or floating-point tie ordering can change training.')
-    print('All 62 bytes match.')
+    w=replay(*read(a.data,a.download))
+    raw=encode(w)
+    print('Packed literal',raw.hex())
+    require(raw==(HERE/'eight.jelly').read_bytes()[32:76],'Training replay diverged. BLAS differences can affect optimization.')
+    print('All 44 bytes of the weight literal matched.')

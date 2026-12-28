@@ -1,158 +1,148 @@
-"""Verify the frozen IA-32 routine and its independent recurrence on canonical MNIST."""
+"""Run the frozen program one image at a time in the unmodified Jelly interpreter."""
 import argparse
 import gzip
 import hashlib
 import json
+import multiprocessing as mp
 from pathlib import Path
 import struct
+import sys
+import time
 import urllib.request
 
-ROOT=Path(__file__).resolve().parent
-BASE='https://storage.googleapis.com/cvdf-datasets/mnist/'
-HASHES={
-    't10k-images-idx3-ubyte.gz':'8d422c7b0a1c1c79245a5bcf07fe86e33eeafee792b84584aec276f5a2dbc4e6',
-    't10k-labels-idx1-ubyte.gz':'f7ae60f92e00ec6debd23a6088c31dbd2371eca3ffa0defaefb259924204aec6',
+ROOT = Path(__file__).resolve().parent
+DIGESTS = {
+    't10k-images-idx3-ubyte.gz': '8d422c7b0a1c1c79245a5bcf07fe86e33eeafee792b84584aec276f5a2dbc4e6',
+    't10k-labels-idx1-ubyte.gz': 'f7ae60f92e00ec6debd23a6088c31dbd2371eca3ffa0defaefb259924204aec6',
 }
-def require(ok,msg):
-    if not ok:
-        raise ValueError(msg)
+MIRROR = 'https://storage.googleapis.com/cvdf-datasets/mnist/'
 def sha(b):
     return hashlib.sha256(b).hexdigest()
-def dataset(directory,fetch=False,extract=False):
-    data=[]
-    for name,digest in HASHES.items():
-        path=directory/name
-        if not path.exists() and fetch:
-            with urllib.request.urlopen(BASE+name,timeout=60) as f:
-                raw=f.read()
-            require(sha(raw)==digest,'Download checksum mismatch for '+name)
-            directory.mkdir(parents=True,exist_ok=True)
-            path.write_bytes(raw)
-        raw=path.read_bytes()
-        require(sha(raw)==digest,'Wrong hash for '+name)
-        body=gzip.decompress(raw)
-        if extract:
-            target=path.with_suffix('')
-            if target.exists():
-                require(target.read_bytes()==body,'Existing raw IDX differs for '+name)
-            else:
-                target.write_bytes(body)
-        data.append(body)
-    x,y=data
-    require(struct.unpack('>4I',x[:16])==(2051,10000,28,28) and len(x)==7840016,'Invalid image IDX')
-    require(struct.unpack('>2I',y[:8])==(2049,10000) and len(y)==10008,'Invalid label IDX')
-    return x[16:],y[8:]
 
-def reference(blob, images, mode='state'):
-    """Integer array operations. Decode selectors, evaluate both choices, then select."""
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+def read_data(directory, download):
+    raw = []
+    for name, digest in DIGESTS.items():
+        path = directory / name
+        if not path.exists() and download:
+            data = urllib.request.urlopen(MIRROR+name, timeout=60).read()
+            require(sha(data) == digest, 'Unexpected download for ' + name)
+            directory.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+        data = path.read_bytes()
+        require(sha(data) == digest, 'Unexpected file ' + name)
+        raw.append(gzip.decompress(data))
+    x, y = raw
+    require(struct.unpack('>4I', x[:16]) == (2051,10000,28,28) and len(x)==7840016, 'Bad image data')
+    require(struct.unpack('>2I', y[:8]) == (2049,10000) and len(y)==10008, 'Bad labels')
+    return x[16:], y[8:]
+
+def load_program(interpreter):
+    sys.path.insert(0, str(interpreter.resolve()))
+    import jelly
+    blob = (ROOT / 'eight.jelly').read_bytes()
+    meta = json.loads((ROOT / 'frozen.json').read_text())
+    require(len(blob)==meta['size']==85 and sha(blob)==meta['sha256'], 'Program changed')
+    source = ''.join(jelly.code_page[b] for b in blob)
+    require(source==(ROOT/'eight.utf8').read_text(), 'Transcription does not match')
+    return jelly, source, blob, meta
+
+def initialize(interpreter):
+    global evaluate, program
+    jelly, program, _, _ = load_program(interpreter)
+    evaluate = jelly.jelly_eval
+
+def read_batch(pixels):
+    out = bytearray()
+    for i in range(0, len(pixels), 784):
+        rows = [list(pixels[j:j+28]) for j in range(i,i+784,28)]
+        result = evaluate(program, [rows])
+        require(type(result)==list and len(result)==1 and 0<=result[0]<10, 'No unique winner')
+        out.append(result[0])
+    return bytes(out)
+
+def reference(images, blob):
+    """Independent double precision array computation using only the fitted bytes."""
     import numpy as np
-    x=np.frombuffer(images,'u1').reshape(-1,784).astype(np.int16)
-    bits=np.unpackbits(np.frombuffer(blob[80:137],'u1'),bitorder='little')[:450]
-    bits=bits.reshape(10,3,15)[::-1]
-    offsets=np.frombuffer(blob[136:],'u1').astype(int).reshape(3,2)
-    starts=np.array([112*r+5*c for r in range(5) for c in range(3)])
-    indices=starts[:,None,None]+np.arange(7)[:,None]*28+np.arange(8)
-    require(max(offsets.max(),118)+indices.max()<784,'Read outside image')
-    out=np.zeros((len(x),10),np.int32)
-    for begin in range(0,len(x),500):
-        v=x[begin:begin+500]
-        anchor=v[:,indices+118]
-        def energy(d):
-            diffs=np.abs(anchor-v[:,indices+d]).sum(3,dtype=np.int32)
-            if mode=='sum':
-                return diffs.sum(2,dtype=np.int32)
-            h=total=0
-            for line in (range(6,-1,-1) if mode=='reverse' else range(7)):
-                h=(h+diffs[:,:,line]+1)//2
-                total=total+h
-            return total
-        for c,pair in enumerate(offsets):
-            a,b=(energy(d) for d in pair)
-            out[begin:begin+len(v)] += a.sum(1,keepdims=True,dtype=np.int32)+(b-a)@bits[:,c].T
-    return out.argmax(1).tolist(),out.max(1).tolist()
-
-def emulate(blob, images, arm=False):
-    import unicorn as uc
-    if arm:
-        from unicorn import arm64_const as r
-        cpu=uc.Uc(uc.UC_ARCH_ARM64,uc.UC_MODE_ARM)
-    else:
-        from unicorn import x86_const as r
-        cpu=uc.Uc(uc.UC_ARCH_X86,uc.UC_MODE_32)
-    code,image,stack,stop=0x10000,0x20000,0x30000,0x10800
-    cpu.mem_map(code,4096,uc.UC_PROT_READ|uc.UC_PROT_EXEC)
-    cpu.mem_map(image,4096,uc.UC_PROT_READ)
-    cpu.mem_map(stack,4096,uc.UC_PROT_READ|uc.UC_PROT_WRITE)
-    cpu.mem_write(code,blob)
-    sp=stack+2048
-    cpu.mem_write(sp,struct.pack('<I',stop))
-    pred,scores=[],[]
-    for i in range(len(images)//784):
-        cpu.mem_write(image,images[784*i:784*(i+1)])
-        if arm:
-            cpu.reg_write(r.UC_ARM64_REG_X0,image)
-            cpu.reg_write(r.UC_ARM64_REG_LR,stop)
-            cpu.emu_start(code,stop,count=80000)
-            require(cpu.reg_read(r.UC_ARM64_REG_PC)==stop,'Bad ARM return')
-            v=cpu.reg_read(r.UC_ARM64_REG_X0)
-            pred.append(v&0xffffffff)
-            scores.append(v>>32)
-        else:
-            for j,reg in enumerate([r.UC_X86_REG_EAX,r.UC_X86_REG_ECX,r.UC_X86_REG_EDX,
-                                    r.UC_X86_REG_EBP,r.UC_X86_REG_ESI]):
-                cpu.reg_write(reg,(0x9e3779b9*(i+1+j))&0xffffffff)
-            cpu.reg_write(r.UC_X86_REG_EFLAGS,2)   # standard clear direction flag
-            cpu.reg_write(r.UC_X86_REG_EDI,image)
-            cpu.reg_write(r.UC_X86_REG_EBX,code+80)
-            cpu.reg_write(r.UC_X86_REG_ESP,sp)
-            cpu.emu_start(code,stop,count=80000)
-            require(cpu.reg_read(r.UC_X86_REG_EIP)==stop and cpu.reg_read(r.UC_X86_REG_ESP)==sp+4,'Bad x86 return')
-            pred.append(cpu.reg_read(r.UC_X86_REG_ESI))
-            scores.append(cpu.reg_read(r.UC_X86_REG_EDX))
-    return pred,scores
+    # The left and right quote tokens surround the bijective base-250 numeral.
+    start = blob.index(254)+1
+    end = blob.index(253, start)
+    require(end-start==44, 'Literal length mismatch')
+    number = 0
+    for b in blob[start:end]:
+        require(b<250, 'Invalid digit')
+        number = number*250 + b+1
+    bits = bin(number)[2:]
+    require(len(bits)==350, 'Expected 350 bits')
+    w = np.array(list(map(int,bits)),dtype=np.float64).reshape(10,35)
+    x = np.frombuffer(images,'u1').reshape(-1,28,28)
+    output = []
+    for chunk in np.array_split(x,20):
+        u = chunk.astype(np.float64)
+        # Four row sums and four column sums, each pass ending with a transpose.
+        for _ in range(8):
+            u = (u[:,1:,:]+u[:,:-1,:]).transpose(0,2,1)
+        u = np.sqrt(u).transpose(0,2,1)
+        # Jelly preserves the real scalar at the unmatched end of each vector.
+        h = np.zeros_like(u)
+        v = np.zeros_like(u)
+        h[:,:-1] = -np.diff(u,axis=1)
+        v[:,:,:-1] = np.diff(u,axis=2)
+        h[:,-1,:] = v[:,-1,:]
+        v[:,-1,:] = 0
+        # Square h + i v and retain both parts of the complex sine coefficients.
+        tensor = np.stack([h*h-v*v,2*h*v],axis=1)
+        kernel = np.sin(np.outer(np.arange(1,8),np.arange(1,25))/10)
+        values = kernel @ tensor @ kernel.T
+        features = values.transpose(0,2,3,1).reshape(len(u),-1)
+        scores = features[:,:35] @ w.T
+        require(np.all((scores==scores.max(1,keepdims=True)).sum(1)==1), 'Tie')
+        output.append(scores.argmax(1).astype('u1').tobytes())
+    return b''.join(output)
 
 def main():
-    parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--data',type=Path,default=ROOT/'data')
-    parser.add_argument('--download',action='store_true')
-    parser.add_argument('--extract',action='store_true',help='write raw IDX files for the C check')
-    parser.add_argument('--save',action='store_true')
-    parser.add_argument('--arm',action='store_true',help='emulate the independent AArch64 implementation too')
-    parser.add_argument('--reference-only',action='store_true')
-    args=parser.parse_args()
-    meta=json.loads((ROOT/'frozen.json').read_text())
-    blob=(ROOT/'classifier.bin').read_bytes()
-    ablob=(ROOT/'arm64.bin').read_bytes()
-    require(len(blob)==142 and sha(blob)==meta['x86_sha256'],'Unexpected x86 routine')
-    require(len(ablob)==226 and sha(ablob)==meta['arm64_sha256'],'Unexpected ARM routine')
-    require(blob[80]==195 and blob[80:]==ablob[-62:],'Unexpected parameter layout')
-    images,labels=dataset(args.data,args.download,args.extract)
-    ref,rs=reference(blob,images)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--data', type=Path, default=ROOT/'data')
+    parser.add_argument('--jelly', type=Path, default=ROOT/'jellylanguage')
+    parser.add_argument('--download', action='store_true')
+    parser.add_argument('--workers', type=int, default=4)
+    parser.add_argument('--save', action='store_true')
+    parser.add_argument('--reference-only', action='store_true')
+    args = parser.parse_args()
+    jelly, source, blob, meta = load_program(args.jelly)
+    images, labels = read_data(args.data, args.download)
+    print('Program', len(blob), sha(blob), flush=True)
+    ref = reference(images, blob)
     if args.reference_only:
-        print('NumPy reference',sum(a==b for a,b in zip(ref,labels)),'/ 10000')
+        print('Array reference only', sum(p==q for p,q in zip(ref,labels)), 'of', len(labels))
         return
-    pred,scores=emulate(blob,images)
-    require((pred,scores)==(ref,rs),'x86 or reference mismatch')
-    print('All x86 digits and scores agree with the independent NumPy computation.',flush=True)
-    if args.arm:
-        require(emulate(ablob,images,True)==(ref,rs),'ARM64 or reference mismatch')
-        print('All AArch64 digits and scores agree.',flush=True)
-    cm=[[0]*10 for _ in range(10)]
-    for y,p in zip(labels,pred):
-        cm[y][p]+=1
-    correct=sum(cm[i][i] for i in range(10))
-    raw=bytes(pred)
-    sr=struct.pack('<10000I',*scores)
-    result=dict(x86_bytes=len(blob),x86_sha256=sha(blob),arm64_bytes=len(ablob),arm64_sha256=sha(ablob),
-                data_sha256=HASHES,predictions_sha256=sha(raw),scores_sha256=sha(sr),test_images=len(pred),
-                correct=correct,accuracy_percent=correct/100,reference_digit_and_score_matches=len(pred),
-                confusion_matrix_actual_rows_predicted_columns=cm)
-    if args.arm:result['emulated_arm64_digit_and_score_matches']=len(pred)
-    print(correct,'/ 10000',f'{correct/100:.2f}%',flush=True)
-    for name,payload in [('predictions.bin',raw),('scores.bin',sr)]:
-        path=ROOT/name
-        if path.exists():require(path.read_bytes()==payload,'Saved file disagrees with '+name)
-        if args.save:path.write_bytes(payload)
-    if args.save:(ROOT/'results.json').write_text(json.dumps(result,indent=2)+'\n')
-
-if __name__=='__main__':main()
+    blocks = [images[i:i+10*784] for i in range(0,len(images),10*784)]
+    start = time.monotonic()
+    predictions = bytearray()
+    with mp.get_context('spawn').Pool(args.workers, initializer=initialize, initargs=(args.jelly,)) as pool:
+        for response in pool.imap(read_batch,blocks):
+            n = len(predictions)
+            require(response==ref[n:n+len(response)], 'Mismatch near image '+str(n))
+            predictions.extend(response)
+            if len(predictions)%1000==0:
+                print(len(predictions),'checked, elapsed seconds',round(time.monotonic()-start,1),flush=True)
+    require(len(predictions)==len(labels)==10000 and predictions==ref,'Wrong prediction count')
+    correct = sum(p==q for p,q in zip(predictions,labels))
+    matrix = [[0]*10 for _ in range(10)]
+    for p,q in zip(predictions, labels):
+        matrix[q][p] += 1
+    result = dict(program_sha256=sha(blob), bytes=len(blob), engine='Jelly', jelly_commit=meta['jelly_commit'],
+                  images=len(labels),correct=correct, accuracy=correct/len(labels), reference_disagreements=0,
+                  data_sha256=DIGESTS,predictions_sha256=sha(predictions),confusion=matrix)
+    print('Jelly', correct, 'of',len(labels), '%.2f%%'%(correct/100),flush=True)
+    if not args.save:
+        require(predictions == (ROOT/'predictions.bin').read_bytes(), 'Shipped predictions do not match')
+        require(result == json.loads((ROOT/'results.json').read_text()), 'Shipped report does not match')
+    if args.save:
+        (ROOT/'predictions.bin').write_bytes(predictions)
+        (ROOT/'results.json').write_text(json.dumps(result,indent=2)+'\n')
+if __name__=='__main__':
+    main()

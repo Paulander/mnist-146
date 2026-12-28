@@ -1,0 +1,407 @@
+{
+  "observations": [
+    {
+      "passes": 0,
+      "seed": 10782,
+      "scale": 0.9475031057468443,
+      "training_correct": 45934,
+      "validation_correct": 9258,
+      "packed": "b79f3f8a7676cf44307670210699c488433ad5f750a08d9feb19aaa1e723c4f5e270948ecf98eab8bb8cb1c0"
+    },
+    {
+      "passes": 0,
+      "seed": 10783,
+      "scale": 0.9942526913972978,
+      "training_correct": 45862,
+      "validation_correct": 9223,
+      "packed": "b6bf3f597772cb0074b230204a9ce483194ad5f750a4919de81daaa7e7c644fdeae0d58ccf4078d9bb9cb1d0"
+    },
+    {
+      "passes": 0,
+      "seed": 10784,
+      "scale": 1.066875913011707,
+      "training_correct": 45736,
+      "validation_correct": 9212,
+      "packed": "e6ba2e2e7772ef6474e230204e9de481195a91b750a0959fea39aaa7e702c4dda244d58acf427899bb98b1d0"
+    },
+    {
+      "passes": 0,
+      "seed": 10785,
+      "scale": 0.9368412943294014,
+      "training_correct": 45793,
+      "validation_correct": 9251,
+      "packed": "b7b33bf873324b1c307440218699a081591a91b758a0a4e5e8d8aaa4e6ee44fd8a4d959fdb40f9faee0cbde4"
+    },
+    {
+      "passes": 0,
+      "seed": 10786,
+      "scale": 1.097140629508273,
+      "training_correct": 45901,
+      "validation_correct": 9251,
+      "packed": "b7bf3f387572cd4454b23020ca9dc4831b7ad5f750a4919de85d2aa7e7ce44fdeae0d58ccf4278d9bb9cb1d0"
+    },
+    {
+      "passes": 1,
+      "seed": 10782,
+      "scale": 0.9482220805432443,
+      "training_correct": 45937,
+      "validation_correct": 9273,
+      "packed": "f49e1b9f5350eb583474502146aba889d67ab1f758a085376319aaa7e7e6e0a12aec9c9a1b9af99bbb8031f0"
+    },
+    {
+      "passes": 1,
+      "seed": 10783,
+      "scale": 0.9950071402450449,
+      "training_correct": 45962,
+      "validation_correct": 9335,
+      "packed": "b6a33eeb7776cf54381004610488e088423af79f589481f5e819a8acf72254b50abcdd919b50795aee1cf9e4"
+    },
+    {
+      "passes": 1,
+      "seed": 10784,
+      "scale": 1.0676854690835438,
+      "training_correct": 45831,
+      "validation_correct": 9262,
+      "packed": "f5923fef5776ef5c30761021c499e080513af7df188485c56059aaa4e7e2e4fd2a8dd58b9bc8f899bb98b9d0"
+    },
+    {
+      "passes": 1,
+      "seed": 10785,
+      "scale": 0.9375521788370766,
+      "training_correct": 46014,
+      "validation_correct": 9305,
+      "packed": "b6a33eeb7776cf4430760021c699e088431ab31f18c485c7e859a8acf76654b50aecdd8a8bc8f8baee1db9e4"
+    },
+    {
+      "passes": 1,
+      "seed": 10786,
+      "scale": 1.097973150748508,
+      "training_correct": 45741,
+      "validation_correct": 9225,
+      "packed": "b7bd19985754ef5c307414654699c480433af7d7508484cfea79aaa1f766d4f56aecd5888b4078d99988b9d0"
+    },
+    {
+      "passes": 2,
+      "seed": 10782,
+      "scale": 0.9401222384151315,
+      "training_correct": 46566,
+      "validation_correct": 9388,
+      "packed": "b7ad8e697770cb5830f630204699c488433af4de5894c5dde81daae5e7c6d4f56264dd9dcf9879d9998431f0"
+    },
+    {
+      "passes": 2,
+      "seed": 10783,
+      "scale": 0.9865076537664,
+      "training_correct": 46517,
+      "validation_correct": 9385,
+      "packed": "b68d0f8b7cdccf54347610210699c480433af7de5894c5ddc81daae5e746d4b52aecdd838b607879bb9131d0"
+    },
+    {
+      "passes": 2,
+      "seed": 10784,
+      "scale": 1.0585651544236043,
+      "training_correct": 46477,
+      "validation_correct": 9404,
+      "packed": "b6b98ec97776cb48387610214499cc80433af7de5094c5fde81daaa4e7c6d4f56aecdd828b62787bbb9471f0"
+    },
+    {
+      "passes": 2,
+      "seed": 10785,
+      "scale": 0.9295434804622216,
+      "training_correct": 46559,
+      "validation_correct": 9408,
+      "packed": "b7b00c795772cf5430761061c499e088511af5df5890c5cde8ddaae4e74ed4f562e4dd8ecb987999fb9cb9d4"
+    },
+    {
+      "passes": 2,
+      "seed": 10786,
+      "scale": 1.0885941145876181,
+      "training_correct": 46390,
+      "validation_correct": 9374,
+      "packed": "e4ae3e6c5550eb3834e6306046b264224a6ae7de5810c5dde81daaa7e5c264b12bbdcc99cf987998cf9cb380"
+    },
+    {
+      "passes": 4,
+      "seed": 10782,
+      "scale": 0.9523660945082622,
+      "training_correct": 47065,
+      "validation_correct": 9494,
+      "packed": "b68d0f8b7370db783c7610200799c888c33ab5ded8b0853dca1da2a5e9c2dcb12afcdd9acf9a7bb99b8431f0"
+    },
+    {
+      "passes": 4,
+      "seed": 10783,
+      "scale": 0.9993556189074544,
+      "training_correct": 46898,
+      "validation_correct": 9472,
+      "packed": "e59c4f0a7cdccf5435b4116c62bba833c66ab5dfd8a091bdea9db224afc7d4b12aec5d9b9b927bbbbb8431f0"
+    },
+    {
+      "passes": 4,
+      "seed": 10784,
+      "scale": 1.0723515737703213,
+      "training_correct": 46890,
+      "validation_correct": 9489,
+      "packed": "f5ac8eed5df2db3435f4106984bbec88c33af7de5010e7fde89db8ecaddfd4b9eaaccc9b9b927bb8c71433b0"
+    },
+    {
+      "passes": 4,
+      "seed": 10785,
+      "scale": 0.9416495621418484,
+      "training_correct": 47010,
+      "validation_correct": 9471,
+      "packed": "b5a19b6857f0eb783cf60139469be0a2633af5ded890a5cdea9deaace392d4b12aecdd9ecb927bb8cc9d39c4"
+    },
+    {
+      "passes": 4,
+      "seed": 10786,
+      "scale": 1.1027716216587296,
+      "training_correct": 46750,
+      "validation_correct": 9433,
+      "packed": "f5b23f7f7674cb182cdc906044bbec22433bb7df5cd0e7fdea3db8ecaf47dcb9eaeccd999b9a799ccf8cbbe4"
+    },
+    {
+      "passes": 6,
+      "seed": 10782,
+      "scale": 0.9731226436807588,
+      "training_correct": 46979,
+      "validation_correct": 9485,
+      "packed": "e5b80b2a7534eb683db4006904b32889e33a95d7d4b08467669df22ca393dc314aeccd8319c25879330c39d4"
+    },
+    {
+      "passes": 6,
+      "seed": 10783,
+      "scale": 1.0211362914495339,
+      "training_correct": 47169,
+      "validation_correct": 9508,
+      "packed": "b1a54ffa7774fb7c3db4013944a260c8f23aa4dedc9081cdc8d998a9a3eff4b16abccd8389c07878041d3f80"
+    },
+    {
+      "passes": 6,
+      "seed": 10784,
+      "scale": 1.0957231724648975,
+      "training_correct": 47137,
+      "validation_correct": 9516,
+      "packed": "e5a0cdfe55757b5835b40179048ce0e2622ab5ded8b091c5c8ddb26ca9cfd4314aaccc9bcb927b38cc1cbfe4"
+    },
+    {
+      "passes": 6,
+      "seed": 10785,
+      "scale": 0.9621725475279977,
+      "training_correct": 47107,
+      "validation_correct": 9484,
+      "packed": "bd8d07fb7dffdb5c3cf59469449ceca2633ab5dedc90913766dd8aa7e3e6f4b9eabccd231b4278d8261d3f80"
+    },
+    {
+      "passes": 6,
+      "seed": 10786,
+      "scale": 1.1268062166773731,
+      "training_correct": 47075,
+      "validation_correct": 9485,
+      "packed": "e5b19bea7dfedb7c3db441794499b8e2623ab5dedc908137638cf226abe7d4b9eabccc8399c0d87a66147db0"
+    },
+    {
+      "passes": 8,
+      "seed": 10782,
+      "scale": 1.0009273618915968,
+      "training_correct": 47212,
+      "validation_correct": 9495,
+      "packed": "b5b9032b75f77b783cf594680598e8b8d22ae5dede90a175e25df32ea9cfdca142644e331b523ed98c993d90"
+    },
+    {
+      "passes": 8,
+      "seed": 10783,
+      "scale": 1.050312888071746,
+      "training_correct": 47200,
+      "validation_correct": 9486,
+      "packed": "f5a48bef7575fb5c34fd944844b268a8d22ae4dede90a1cdc8ccf229abf7dcb9688c4f334f423cd904193f90"
+    },
+    {
+      "passes": 8,
+      "seed": 10784,
+      "scale": 1.1270309158879006,
+      "training_correct": 47121,
+      "validation_correct": 9504,
+      "packed": "b125cfea7df9db7c3db4017804b328ebd24ab5dedc908177624df22fabe7dcb96aec4d334fca3cd9261d3f90"
+    },
+    {
+      "passes": 8,
+      "seed": 10785,
+      "scale": 0.9896643921869908,
+      "training_correct": 47118,
+      "validation_correct": 9476,
+      "packed": "b5ad076b75f5fb783cfd94484498eeb8822ae5dedc9031df688df32fa9c7dcb9622ccf8799c0387ba6913db0"
+    },
+    {
+      "passes": 8,
+      "seed": 10786,
+      "scale": 1.159002085858291,
+      "training_correct": 47315,
+      "validation_correct": 9520,
+      "packed": "e4208f7b7d30cb7c3db5114c41b8e838922ab1dedc98a1cd48cff229a9dfdc9962accd8381c07878649c3f94"
+    },
+    {
+      "passes": 10,
+      "seed": 10782,
+      "scale": 1.0360056088665408,
+      "training_correct": 47221,
+      "validation_correct": 9520,
+      "packed": "e5248be87665ddd82db5936800bb3849926ab1dede98a0657ccdb22baff79ca9666c0f33139a327c8c8d3c60"
+    },
+    {
+      "passes": 10,
+      "seed": 10783,
+      "scale": 1.0871218876969735,
+      "training_correct": 47170,
+      "validation_correct": 9501,
+      "packed": "b58d038b7675ccdc3cf7346a049b38e3326aa0d6dc98a175c88dd8abb8e39ca9626c1bc790c23e79998c1cc4"
+    },
+    {
+      "passes": 10,
+      "seed": 10784,
+      "scale": 1.1665285560974756,
+      "training_correct": 47073,
+      "validation_correct": 9494,
+      "packed": "b98d03ea7d19cf762db7611804b26898f22aa1dede90a531c9dddaaba0ebbcb9ca2d4f9a49923e79330c1d90"
+    },
+    {
+      "passes": 10,
+      "seed": 10785,
+      "scale": 1.0243479199764958,
+      "training_correct": 47181,
+      "validation_correct": 9503,
+      "packed": "bdad036a7775d9dc3cfd9118449b38b3322ae1defe30a471cc9ddaaba3f3b8a972640c331b121cd9c40c1cc4"
+    },
+    {
+      "passes": 10,
+      "seed": 10786,
+      "scale": 1.1996201795982597,
+      "training_correct": 47117,
+      "validation_correct": 9461,
+      "packed": "b5ad032b7775dbbe3cfd9449019b38e6622ae1dede9ca175788dd8ababf7dcb9622c4f331b321cdcc40c3f30"
+    },
+    {
+      "passes": 12,
+      "seed": 10782,
+      "scale": 1.0753120149629996,
+      "training_correct": 46967,
+      "validation_correct": 9446,
+      "packed": "bd8d03ea71d9fcde2cfdb44a019b3ae3326aa0d6f798a17d722dd82bbbd790b972390d93c5b23e79998d1cc4"
+    },
+    {
+      "passes": 12,
+      "seed": 10783,
+      "scale": 1.1283676628438053,
+      "training_correct": 46875,
+      "validation_correct": 9467,
+      "packed": "9d8d83ac7174fbde0cbf355a209b6ae2722ab1d6f7e4213f799998abade7c8b972390d9b91923e7bb3911ce4"
+    },
+    {
+      "passes": 12,
+      "seed": 10784,
+      "scale": 1.2107870473224875,
+      "training_correct": 46917,
+      "validation_correct": 9489,
+      "packed": "9dcd8388f339ddd82dbd817a009b68ce726aa4d7f788a16578cdd823afe6e08872ec0c93c1b23e79330e0cc4"
+    },
+    {
+      "passes": 12,
+      "seed": 10785,
+      "scale": 1.0632120293809901,
+      "training_correct": 47032,
+      "validation_correct": 9464,
+      "packed": "9d8983a8f1997dde2dbd817a009b38e6726aa096f798a131dcddd8aa8aefb8b952390d93c1b23e79990d1cc4"
+    },
+    {
+      "passes": 12,
+      "seed": 10786,
+      "scale": 1.2451341783037149,
+      "training_correct": 46776,
+      "validation_correct": 9445,
+      "packed": "9da183e87d31df7c2cfd8659019b38f3322aa4dff798a4657b2f58aaabf6c9a9d2688e91c1ba3c5b26132ee4"
+    },
+    {
+      "passes": 14,
+      "seed": 10782,
+      "scale": 1.1162653679356984,
+      "training_correct": 46805,
+      "validation_correct": 9461,
+      "packed": "8c6dc6c891667cde2cbdc74e419b7ac8b26aa0d6f798a07c732df26b28f799a8723b0e8cd9c61cdc8d8d0d30"
+    },
+    {
+      "passes": 14,
+      "seed": 10783,
+      "scale": 1.171341644847542,
+      "training_correct": 46601,
+      "validation_correct": 9450,
+      "packed": "cd3083bcf998567e2cbdc71a419b68d8f23aa016ff98a465698f726828ff99a8d8661b99d1989e798c190c64"
+    },
+    {
+      "passes": 14,
+      "seed": 10784,
+      "scale": 1.2568999788565745,
+      "training_correct": 46732,
+      "validation_correct": 9403,
+      "packed": "ade541fa71737efe2cbdc75e419b6af8f22ba4c6f7ddb13063bdf22339f79998d2ac999bd9901e7b26130ee0"
+    },
+    {
+      "passes": 14,
+      "seed": 10785,
+      "scale": 1.103704553335126,
+      "training_correct": 46715,
+      "validation_correct": 9469,
+      "packed": "8c6dc6689339dcde2dbdc35a449b7ac8b26aa0d6f7b8a47d688f726b28df98a8f6690e93c5b02e79a7990c70"
+    },
+    {
+      "passes": 14,
+      "seed": 10786,
+      "scale": 1.2925552233519264,
+      "training_correct": 46729,
+      "validation_correct": 9432,
+      "packed": "a5e561ca736cdcde2cbdc55a419b3acb326ab056ff98a46c6d8f726938f399aa726e0f93c5b08c6caccd0c30"
+    },
+    {
+      "passes": 16,
+      "seed": 10782,
+      "scale": 1.1616087258883037,
+      "training_correct": 46395,
+      "validation_correct": 9354,
+      "packed": "9c7986699999577e2cbdc75e419b7ac8b26aa497b799a070733ddc0e8be7b4b8c63b1b92d1b60e7b23134cf0"
+    },
+    {
+      "passes": 16,
+      "seed": 10783,
+      "scale": 1.218922233668761,
+      "training_correct": 46421,
+      "validation_correct": 9369,
+      "packed": "edb8418b333c5dce28bdc75e019e7b9b326ab897b799b1606cdf76282cfbc99a72bc0db1f13a0e5ced8c4930"
+    },
+    {
+      "passes": 16,
+      "seed": 10784,
+      "scale": 1.307955997693126,
+      "training_correct": 46403,
+      "validation_correct": 9346,
+      "packed": "e738619e79365dce2cedc65a41ce7adc9aaeb0c6b5dda470663dda2ac3b7bf38623a4fb2d1361e7b399308e4"
+    },
+    {
+      "passes": 16,
+      "seed": 10785,
+      "scale": 1.1485376835865317,
+      "training_correct": 46460,
+      "validation_correct": 9347,
+      "packed": "a56d632a7999577e2cbde75e019b3b9e726aa497b799a0707cddcc3acb3799ba723b0f86d9e60e79b9990c64"
+    },
+    {
+      "passes": 16,
+      "seed": 10786,
+      "scale": 1.3450595792600029,
+      "training_correct": 46341,
+      "validation_correct": 9347,
+      "packed": "e73061be79265dde2dbdc65b019b6af27a3ea447bfd9b060ccfdf2286cff9f2222ff4ce6d0649e7e2c874ee0"
+    }
+  ],
+  "fit_count": 50,
+  "readout_bits": 350,
+  "validation_n": 10000
+}

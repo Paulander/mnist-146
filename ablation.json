@@ -1,12 +1,52 @@
-{
-  "training_sha256": {
-    "train-images-idx3-ubyte.gz": "440fcabf73cc546fa21475e81ea370265605f56be210a4024d2ca8f203523609",
-    "train-labels-idx1-ubyte.gz": "3552534a0a558bbed6aed32b30c495cca23d567ec52cac8be1a0730e8010255c"
+[
+  {
+    "passes": 0,
+    "validation_correct": 4830,
+    "examples": 10000
   },
-  "classifier_sha256": "3df6c65a9321ec654a248bd32d20a64d7973d1e9ba161a562cb24b92109ae0fd",
-  "validation_size": 10000,
-  "training_correct": 47636,
-  "state_validation_correct": 9588,
-  "sum_validation_correct": 9500,
-  "reverse_validation_correct": 9348
-}
+  {
+    "passes": 1,
+    "validation_correct": 5872,
+    "examples": 10000
+  },
+  {
+    "passes": 2,
+    "validation_correct": 6779,
+    "examples": 10000
+  },
+  {
+    "passes": 4,
+    "validation_correct": 8523,
+    "examples": 10000
+  },
+  {
+    "passes": 6,
+    "validation_correct": 9420,
+    "examples": 10000
+  },
+  {
+    "passes": 8,
+    "validation_correct": 9595,
+    "examples": 10000
+  },
+  {
+    "passes": 10,
+    "validation_correct": 9329,
+    "examples": 10000
+  },
+  {
+    "passes": 12,
+    "validation_correct": 8461,
+    "examples": 10000
+  },
+  {
+    "passes": 14,
+    "validation_correct": 6815,
+    "examples": 10000
+  },
+  {
+    "passes": 16,
+    "validation_correct": 4851,
+    "examples": 10000
+  }
+]
