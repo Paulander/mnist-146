@@ -38,12 +38,12 @@ def restrictions():
     """The first eight bits come from RET, the last two from the first offset."""
     m=np.zeros(450,'f')
     m[:8]=np.unpackbits(np.array([0xc3],'u1'),bitorder='little').astype('f')*2-1
-    m[-2:]=np.unpackbits(np.array([PAIRS[4]],'u1'),bitorder='little')[:2].astype('f')*2-1
+    m[-2:]=np.unpackbits(np.array([PAIRS[0]],'u1'),bitorder='little')[:2].astype('f')*2-1
     return m.reshape(10,45)[::-1].T.copy()
 
 def encode(w):
     selectors=(w.T[::-1].ravel()>0).astype('u1')
-    table=np.array(PAIRS,'u1').reshape(3,2)[::-1].ravel()
+    table=np.array(PAIRS,'u1').reshape(3,2).ravel()
     require(np.array_equal(selectors[-2:],np.unpackbits(table,bitorder='little')[:2]),'Last two bits disagree')
     prefix=np.packbits(selectors[:-2],bitorder='little').tobytes()
     require(prefix[0]==0xc3,'First byte must be RET')
@@ -102,5 +102,5 @@ if __name__=='__main__':
     start=(ROOT/'initial.hex').read_text().strip()
     payload=replay(features(x),np.frombuffer(y,'u1'),start)
     print('Learned payload',payload.hex(),flush=True)
-    require(payload==(ROOT/'classifier.bin').read_bytes()[82:],'Replay diverged. BLAS or floating-point tie ordering can change training.')
+    require(payload==(ROOT/'classifier.bin').read_bytes()[80:],'Replay diverged. BLAS or floating-point tie ordering can change training.')
     print('All 62 bytes match.')

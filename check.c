@@ -1,4 +1,4 @@
-/* A scalar, integer-only reference for the 144-byte reader. Link arm64.s
+/* A scalar, integer-only reference for the 142-byte reader. Link arm64.s
    and define NATIVE_ARM64 to exercise the native AArch64 implementation.
    The classifier is called with pixels before any label is read. */
 #include <stdint.h>
@@ -7,7 +7,7 @@
 #include <string.h>
 
 #ifdef NATIVE_ARM64
-extern uint64_t digit144(const uint8_t *);
+extern uint64_t digit142(const uint8_t *);
 #endif
 static void require(int ok, const char *why) {
     if (!ok) { fprintf(stderr, "%s\n", why); exit(EXIT_FAILURE); }
@@ -24,11 +24,11 @@ static uint32_t word(FILE *f, int little) {
     return (uint32_t)x[0]<<24 | (uint32_t)x[1]<<16 | (uint32_t)x[2]<<8 | x[3];
 }
 static uint64_t reference(const uint8_t *p, const uint8_t *code) {
-    const uint8_t *bits = code + 82, *offsets = code + 138;
+    const uint8_t *bits = code + 80, *offsets = code + 136;
     unsigned top=0, label=0, bit=0;
     for (int digit=9; digit>=0; --digit) {
         unsigned score=0;
-        for (int ch=2; ch>=0; --ch) {
+        for (int ch=0; ch<3; ++ch) {
             for (int row=0; row<5; ++row) {
                 for (int col=0; col<3; ++col,++bit) {
                     unsigned choice = (bits[bit/8] >> (bit%8)) & 1;
@@ -55,10 +55,10 @@ int main(int argc, char **argv) {
     FILE *model=open_file(argv[1]), *x=open_file(argv[2]), *y=open_file(argv[3]);
     FILE *digits=NULL, *scores=NULL;
     if (argc==6) { digits=open_file(argv[4]); scores=open_file(argv[5]); }
-    uint8_t blob[144], image[784];
+    uint8_t blob[142], image[784];
     require(fread(blob,1,sizeof(blob),model)==sizeof(blob) && fgetc(model)==EOF,"Wrong routine length");
-    require(blob[82]==0xc3,"Missing shared RET");
-    for (int j=138; j<144; ++j) require(blob[j]+448+10+168+7<784,"Image overrun");
+    require(blob[80]==0xc3,"Missing shared RET");
+    for (int j=136; j<142; ++j) require(blob[j]+448+10+168+7<784,"Image overrun");
     require(word(x,0)==2051 && word(y,0)==2049,"Invalid IDX input");
     int n=(int)word(x,0);
     require(n>0 && n==(int)word(y,0) && word(x,0)==28 && word(x,0)==28,"Invalid IDX shape");
@@ -67,7 +67,7 @@ int main(int argc, char **argv) {
         require(fread(image,1,sizeof(image),x)==sizeof(image),"Missing image");
         uint64_t result=reference(image,blob);
 #ifdef NATIVE_ARM64
-        require(digit144(image)==result,"Native ARM64 result differs from C");
+        require(digit142(image)==result,"Native ARM64 result differs from C");
 #endif
         unsigned label=(unsigned)result, score=(unsigned)(result>>32);
         if (digits) {

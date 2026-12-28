@@ -1,8 +1,8 @@
 {
-  "x86_sha256": "94338a1e3bd2d30e6ffa8957c8d342f776a7fda12f821b1135376cb444abd68e",
-  "arm64_sha256": "8ed618837b764efe1227b44b558a985bad7ab760689a62892cdb947f6b65b887",
-  "x86_bytes": 144,
-  "arm64_bytes": 254,
+  "x86_sha256": "3df6c65a9321ec654a248bd32d20a64d7973d1e9ba161a562cb24b92109ae0fd",
+  "arm64_sha256": "20962d3e7c933efdbfac750e9e04b87a6cf6caf2a24598f84da9ea9f037a130b",
+  "x86_bytes": 142,
+  "arm64_bytes": 226,
   "shared_payload_bytes": 62,
   "training_correct": 47636,
   "validation_correct": 9588,
@@ -27,5 +27,7 @@
     147,
     119,
     62
-  ]
+  ],
+  "original_frozen_x86_sha256": "94338a1e3bd2d30e6ffa8957c8d342f776a7fda12f821b1135376cb444abd68e",
+  "repack": "Unchanged original frozen model. The same six offsets are stored in channel execution order. The first pair still supplies the same final two selector bits."
 }

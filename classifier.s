@@ -1,10 +1,10 @@
-# EDI points to 784 pixels. EBX points to the byte at classify + 136.
+# EDI points to 784 pixels. EBX points to the byte at classify + 80.
 # Output ESI is a zero-based digit and EDX holds its winning score.
 # Enter with the standard clear direction flag and a valid stack.
 .intel_syntax noprefix
 .code32
 .text
-.global classify, offsets
+.global classify, masks, offsets
 classify:
     xor ebp, ebp
     cdq                         # 0 or -1 is a safe initial lower bound
@@ -13,17 +13,17 @@ classify:
 digit:
     push ecx
     pxor mm0, mm0
-    mov cl, 3
+    push 28
+    pop eax                     # the channel numbers are 28, 29 and 30
 channel:
     push edi
-    mov eax, ecx
     mov cl, 5
 row:
     push ecx
     mov cl, 3
 column:
     pushad
-    bt [ebx-54], ebp            # read a selection bit directly from the payload
+    bt [ebx], ebp               # read a selection bit directly from the payload
     adc eax, eax
     xlatb                       # offset pair at 2*channel + selection bit
     mov cl, 7
@@ -44,8 +44,8 @@ line:
     pop ecx
     loop row
     pop edi
-    xchg eax, ecx
-    loop channel
+    inc eax                     # 29 and 30 have even parity, 31 has odd parity
+    jp channel                  # stop after exactly three channels
     pop ecx
     movd eax, mm0
     cmp eax, edx
@@ -65,4 +65,4 @@ masks:
     .byte 0xa3, 0x4f, 0x9e, 0xdd, 0x48, 0x69, 0xfe, 0x09
     .byte 0x02, 0xf4, 0xa0, 0xbd, 0xcc, 0x8e, 0xe0
 offsets:                        # low two bits of the first offset finish the masks
-    .byte 0x77, 0x3e, 0x40, 0x93, 0x73, 0x5a
+    .byte 0x73, 0x5a, 0x40, 0x93, 0x77, 0x3e

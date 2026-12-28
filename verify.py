@@ -47,9 +47,9 @@ def reference(blob, images, mode='state'):
     """Integer array operations. Decode selectors, evaluate both choices, then select."""
     import numpy as np
     x=np.frombuffer(images,'u1').reshape(-1,784).astype(np.int16)
-    bits=np.unpackbits(np.frombuffer(blob[82:139],'u1'),bitorder='little')[:450]
+    bits=np.unpackbits(np.frombuffer(blob[80:137],'u1'),bitorder='little')[:450]
     bits=bits.reshape(10,3,15)[::-1]
-    offsets=np.frombuffer(blob[138:],'u1').astype(int).reshape(3,2)[::-1]
+    offsets=np.frombuffer(blob[136:],'u1').astype(int).reshape(3,2)
     starts=np.array([112*r+5*c for r in range(5) for c in range(3)])
     indices=starts[:,None,None]+np.arange(7)[:,None]*28+np.arange(8)
     require(max(offsets.max(),118)+indices.max()<784,'Read outside image')
@@ -103,7 +103,7 @@ def emulate(blob, images, arm=False):
                 cpu.reg_write(reg,(0x9e3779b9*(i+1+j))&0xffffffff)
             cpu.reg_write(r.UC_X86_REG_EFLAGS,2)   # standard clear direction flag
             cpu.reg_write(r.UC_X86_REG_EDI,image)
-            cpu.reg_write(r.UC_X86_REG_EBX,code+136)
+            cpu.reg_write(r.UC_X86_REG_EBX,code+80)
             cpu.reg_write(r.UC_X86_REG_ESP,sp)
             cpu.emu_start(code,stop,count=80000)
             require(cpu.reg_read(r.UC_X86_REG_EIP)==stop and cpu.reg_read(r.UC_X86_REG_ESP)==sp+4,'Bad x86 return')
@@ -123,9 +123,9 @@ def main():
     meta=json.loads((ROOT/'frozen.json').read_text())
     blob=(ROOT/'classifier.bin').read_bytes()
     ablob=(ROOT/'arm64.bin').read_bytes()
-    require(len(blob)==144 and sha(blob)==meta['x86_sha256'],'Unexpected x86 routine')
-    require(len(ablob)==254 and sha(ablob)==meta['arm64_sha256'],'Unexpected ARM routine')
-    require(blob[82]==195 and blob[82:]==ablob[-62:],'Unexpected parameter layout')
+    require(len(blob)==142 and sha(blob)==meta['x86_sha256'],'Unexpected x86 routine')
+    require(len(ablob)==226 and sha(ablob)==meta['arm64_sha256'],'Unexpected ARM routine')
+    require(blob[80]==195 and blob[80:]==ablob[-62:],'Unexpected parameter layout')
     images,labels=dataset(args.data,args.download,args.extract)
     ref,rs=reference(blob,images)
     if args.reference_only:
