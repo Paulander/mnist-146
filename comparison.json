@@ -1,0 +1,83 @@
+{
+  "task": "MNIST, one input matrix per call, raw grayscale 0 through 255",
+  "test": "Report the number of unique correct predictions for every program below on the same 10000 official test images. The goal is at least 9526.",
+  "scope": "These six programs were selected with training data and locked together before their joint test. Earlier programs in this repository were already tested on the public split.",
+  "selection": "For each 80-83 byte budget use the highest training and robustness score among six-frequency layouts. For the residual control and recurrence compare the best separately fitted programs with a 450-bit budget, one and two updates. Do not select or refit from the test split.",
+  "interpreter": "70c9fd93ab009c05dc396f8cc091f72b212fb188",
+  "programs": [
+    {
+      "study": "six",
+      "bytes": 80,
+      "sha256": "d59c2c9c884d28128b1609b8fc1e667ec38919385159cf055768479a4f128ebc",
+      "balanced": true,
+      "bit_count": 318,
+      "features": 32,
+      "training_correct": 47328,
+      "validation_correct": 9574,
+      "run": 385,
+      "selection_score": 1.7460869960509653,
+      "code_page_hex": "5a2b962439000a095f9616d849820989111f361c850d53e90c098a0d6909fe99d37e529bb5100463743cf17d2dc4a66ce2a837d281482055e881a82540d79ceb1cbcb2f629a793fd421e7385e9464dfd"
+    },
+    {
+      "study": "six",
+      "bytes": 81,
+      "sha256": "d2eecb4fdcf4d34117db1d815d36bf42485fd8572ca9aa26c232522de4661c66",
+      "balanced": false,
+      "bit_count": 326,
+      "features": 33,
+      "training_correct": 47394,
+      "validation_correct": 9598,
+      "run": 382,
+      "selection_score": 1.748901474499827,
+      "code_page_hex": "5a2b962439000a095f9616d849820989111f361c850d53e90c098a0d6909fe9d8c9760696348783a0bcca2915e34625a42cc6f4f674a2bb82bdce72e80045bde1c2425ca8337b062fd42733333e9464dfd"
+    },
+    {
+      "study": "six",
+      "bytes": 82,
+      "sha256": "2ec32a10e59398784ecdb9e7669db0d26c4e181f99e40780e048294321ab877b",
+      "balanced": true,
+      "bit_count": 334,
+      "features": 34,
+      "training_correct": 47458,
+      "validation_correct": 9581,
+      "run": 381,
+      "selection_score": 1.75108718748532,
+      "code_page_hex": "5a2b962439000a095f9616d849820989111f361c850d53e90c098a0d6909fe746aa4dbbf6e8abbe30bd8b6be70556d22c1487be252f4e0b2e2f71eb531cc545732280e76f669c2bd38fd421e7385e9464dfd"
+    },
+    {
+      "study": "six",
+      "bytes": 83,
+      "sha256": "f87da02e30e2194f29bc817702d49843c8b2a374185971d220befedf098c1aea",
+      "balanced": true,
+      "bit_count": 342,
+      "features": 35,
+      "training_correct": 47518,
+      "validation_correct": 9593,
+      "run": 379,
+      "selection_score": 1.7541466077829797,
+      "code_page_hex": "5a2b962439000a095f9616d849820989111f361c850d53e90c098a0d6909fe7945077aecd4368abf67ecb718b8de0c75cf036ee80d76129923ab40bfc8a31a4474201dd921a9a77c4618fd421e7385e9464dfd"
+    },
+    {
+      "study": "reuse",
+      "bytes": 101,
+      "sha256": "1657dfd9b71ba8029d558171ddc8149970cf9f2b971775c3d4a0b7f6f45315ec",
+      "passes": 1,
+      "width": 45,
+      "bit_count": 450,
+      "training_correct": 46972,
+      "validation_correct": 9511,
+      "code_page_hex": "5a2b962439000a095f9616d849820989111f371c850d53e90c098a0d694609fe0849ae805a2765be6a022bef5cef6b822ac8e8123623717022f3eaf658311aef3f06278653cc26e3baf09aa2b5e8653baf90920be144cfb949fd42733435e9482bed854dfd"
+    },
+    {
+      "study": "reuse",
+      "bytes": 103,
+      "sha256": "f11eee7919df30b43175304e3678d96b0d6f6c78bfbd4659e9171bd5eba0d32c",
+      "passes": 2,
+      "width": 45,
+      "bit_count": 450,
+      "training_correct": 47529,
+      "validation_correct": 9586,
+      "code_page_hex": "5a2b962439000a095f9616d849820989111f371c850d53e90c098a0d694609fe09a0ad68c20d4f4d89db9dabeb233567bbbcc2579d6d4ae129c3e4c251645494a558b81d0e3b7d2fb7b9956e27026ba3105a14c4c3cf209b3ffd42733435e9482b098aed854dfd"
+    }
+  ]
+}
