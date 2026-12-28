@@ -1,0 +1,35 @@
+{
+  "x86_sha256": "3df6c65a9321ec654a248bd32d20a64d7973d1e9ba161a562cb24b92109ae0fd",
+  "arm64_sha256": "67a640a67b438447e50969ff4f124f74cb5ff80f31b33811ec5943f00c5485d6",
+  "x86_bytes": 142,
+  "arm64_bytes": 206,
+  "training_correct": 47636,
+  "validation_correct": 9588,
+  "training_images": [
+    0,
+    49999
+  ],
+  "validation_images": [
+    50000,
+    59999
+  ],
+  "search_iteration": [
+    80551,
+    9,
+    -1
+  ],
+  "eligible_checkpoints": 856,
+  "offsets_in_execution_order": [
+    115,
+    90,
+    64,
+    147,
+    119,
+    62
+  ],
+  "original_frozen_x86_sha256": "94338a1e3bd2d30e6ffa8957c8d342f776a7fda12f821b1135376cb444abd68e",
+  "repack": "IA-32 uses its RET and the low two bits of the first offset in the switch array. ARM64 stores the same 450 switches in 30 halfwords and stores offset pairs in reverse order as 309 minus each value.",
+  "arm64_payload_bytes": 66,
+  "x86_payload_bytes": 62,
+  "parameter_source": "https://github.com/Paulander/mnist-146/tree/6af65813b073b142bad51efa0d764ff8a98784c1"
+}

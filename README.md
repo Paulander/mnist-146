@@ -8,7 +8,11 @@ Z+Ɲ$9¡½µ_ƝæịI²µ⁹×þ6÷⁵ÆSḋ€µ⁺Æiµ“Ʋạ~RɓỌÑ¥ct<�
 
 [Copy the exact text](six/digit80.utf8) · [See the 80-byte breakdown](six/README.md) · [Run the C check](check_all.py) · [Inspect all 10,000 guesses](six/predictions80.bin)
 
-The space in `H U` is part of the model. The raw program uses [Jelly’s single-byte code page](https://github.com/DennisMitchell/jellylanguage/tree/70c9fd93ab009c05dc396f8cc091f72b212fb188). The text above takes 150 bytes in UTF-8. The size excludes the interpreter, input and evaluation harness. The separate [machine-code experiment](https://github.com/Paulander/mnist-146/tree/parity) gets 95.53% in 142 bytes of IA-32 or 226 bytes of native ARM64, including its weights.
+The space in `H U` is part of the model. The raw program uses [Jelly’s single-byte code page](https://github.com/DennisMitchell/jellylanguage/tree/70c9fd93ab009c05dc396f8cc091f72b212fb188). The text above takes 150 bytes in UTF-8. The size excludes the interpreter, input and evaluation harness. The [machine-code experiment](apple/README.md) gets 95.53% in 142 bytes of IA-32 or **206 bytes of native ARM64**, including its weights.
+
+## Additional handwriting
+
+On the 50,000 extra [QMNIST](https://github.com/facebookresearch/qmnist) digits the 80-byte program got **94.57%** and the 85-byte program got **95.19%**. The two-pass model got 549 more correct than its separately fitted one-pass control. [All scores, including shifts, corruptions and native ARM64](extra/README.md)
 
 ## Two ways to reuse computation
 
@@ -31,7 +35,7 @@ The space in `H U` is part of the model. The raw program uses [Jelly’s single-
 
 The unmodified Jelly interpreter, NumPy and independent scalar C implementations agreed on every prediction. Each Jelly output was a one-element list containing a digit from 0 to 9, with no tied winners. The prediction files contain one unsigned byte per image in official test order.
 
-[Yen-Jen Wang](https://x.com/wangyenjen/status/2137519864122359994) reported 87 bytes at 95.06%. The 80-byte result saves seven bytes and gets 20 more right. [Solstice](https://x.com/SolsticeEm73365/status/2137418730401599770) reported 89 bytes at 95.28%. The 80-byte entry trails it by two correct answers. The 82-byte entry gets 20 more right in seven fewer bytes. These comparisons cover the two linked posts.
+[Yen-Jen Wang](https://x.com/wangyenjen/status/2137519864122359994) reported 87 bytes at 95.06%. I [reran that program](extra/README.md#direct-comparison-with-the-linked-87-byte-program) in the same interpreter and got 9,506 correct. The 80-byte result saves seven bytes and gets 20 more right. [Solstice](https://x.com/SolsticeEm73365/status/2137418730401599770) reported 89 bytes at 95.28%. The 80-byte entry trails it by two correct answers. The 82-byte entry gets 20 more right in seven fewer bytes. These comparisons cover the two linked posts.
 
 I [committed the six new programs as hex](https://github.com/Paulander/mnist-146/blob/c816c9dd52a06aa24b1ee4fcef183a69bcba2a4f/comparison.json) before their joint test. The table includes every one, including the 81-byte miss and the 101-byte control. The 84–86 byte entries and earlier experiments had already been tested on this public split. Fitting and model selection used only the official training archives. Training losses use the first 50,000 examples. The last 10,000 informed model selection repeatedly, and global feature scaling during training uses all 60,000 images. These are benchmark scores on a known dataset.
 
@@ -70,7 +74,7 @@ These three entries use seven sine frequencies per axis and a single binary read
 Z+Ɲ$9¡½µ_ƝæịI²µ⁹×þ7÷⁵ÆSḋ€µ⁺Æiµ“|ṣṪİ7:UỵṂ⁶Ḳ`@¦J⁷ĖṘ%2¤-~ĿẋḟḅhRxµṪṇ(RĊ³vȦaỊ²Ȯʋ’Bs35ḋFM’
 ```
 
-The measured files use [Jelly’s single-byte code page](https://github.com/DennisMitchell/jellylanguage/tree/70c9fd93ab009c05dc396f8cc091f72b212fb188). The readable UTF-8 versions occupy [159](digit84.utf8), [164](digit85.utf8) and [174](digit86.utf8) bytes. The byte counts exclude the interpreter, input, training software and verification programs. Some bytes look like line breaks or other control characters in a text editor. Use the raw files as stored. For a machine-code comparison, see the [142-byte x86 classifier and 226-byte native ARM64 port](https://github.com/Paulander/mnist-146/tree/parity).
+The measured files use [Jelly’s single-byte code page](https://github.com/DennisMitchell/jellylanguage/tree/70c9fd93ab009c05dc396f8cc091f72b212fb188). The readable UTF-8 versions occupy [159](digit84.utf8), [164](digit85.utf8) and [174](digit86.utf8) bytes. The byte counts exclude the interpreter, input, training software and verification programs. Some bytes look like line breaks or other control characters in a text editor. Use the raw files as stored. For a machine-code comparison, see the [142-byte x86 classifier and 206-byte native ARM64 port](apple/README.md).
 
 ## Where the bytes go
 

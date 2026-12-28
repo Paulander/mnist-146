@@ -1,0 +1,98 @@
+{
+  "test": {
+    "correct": 9553,
+    "images": 10000
+  },
+  "qmnist50k": {
+    "correct": 47542,
+    "images": 50000
+  },
+  "train": {
+    "correct": 57224,
+    "images": 60000
+  },
+  "right": {
+    "correct": 9381,
+    "images": 10000
+  },
+  "left": {
+    "correct": 9407,
+    "images": 10000
+  },
+  "down": {
+    "correct": 9333,
+    "images": 10000
+  },
+  "up": {
+    "correct": 9196,
+    "images": 10000
+  },
+  "shifted": {
+    "correct": 37317,
+    "images": 40000
+  },
+  "mnist-c/brightness": {
+    "correct": 9509,
+    "images": 10000
+  },
+  "mnist-c/canny_edges": {
+    "correct": 8186,
+    "images": 10000
+  },
+  "mnist-c/dotted_line": {
+    "correct": 9368,
+    "images": 10000
+  },
+  "mnist-c/fog": {
+    "correct": 9496,
+    "images": 10000
+  },
+  "mnist-c/glass_blur": {
+    "correct": 7645,
+    "images": 10000
+  },
+  "mnist-c/impulse_noise": {
+    "correct": 8753,
+    "images": 10000
+  },
+  "mnist-c/motion_blur": {
+    "correct": 8719,
+    "images": 10000
+  },
+  "mnist-c/rotate": {
+    "correct": 7682,
+    "images": 10000
+  },
+  "mnist-c/scale": {
+    "correct": 8389,
+    "images": 10000
+  },
+  "mnist-c/shear": {
+    "correct": 8661,
+    "images": 10000
+  },
+  "mnist-c/shot_noise": {
+    "correct": 8928,
+    "images": 10000
+  },
+  "mnist-c/spatter": {
+    "correct": 9153,
+    "images": 10000
+  },
+  "mnist-c/stripe": {
+    "correct": 6598,
+    "images": 10000
+  },
+  "mnist-c/translate": {
+    "correct": 3839,
+    "images": 10000
+  },
+  "mnist-c/zigzag": {
+    "correct": 8818,
+    "images": 10000
+  },
+  "mnist-c": {
+    "correct": 123744,
+    "images": 150000
+  }
+}
