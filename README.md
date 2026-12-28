@@ -1,100 +1,108 @@
-# MNIST in 146 bytes
+# 144 bytes of recurrent x86 code and weights
 
-**9,537 correct out of 10,000 (95.37%)** on the standard MNIST test split. The result is from executing the 32-bit x86 bytes in [classifier.bin](classifier.bin) in Unicorn 2.1.4. The independent NumPy implementation matched every digit and winning score. A separate [C implementation](check.c) also matched every digit.
+**9,553 correct out of 10,000 (95.53%) on the official MNIST test set.** The [144-byte IA-32 function](classifier.bin) takes 784 raw grayscale pixels and returns a digit and its score. It uses no external functions, model tables, preprocessing, or test labels.
 
-| Component | Byte range, inclusive | Bytes |
+The same model also runs [natively on Apple Silicon](arm64.s) in 254 bytes. The two assembled routines, a scalar C implementation and an independent NumPy computation agreed on every test prediction and winning score. The IA-32 result came from Unicorn emulation. The AArch64 implementation ran on the Mac and in Unicorn.
+
+[Assembly](classifier.s) · [Test results](results.json) · [All 10,000 predictions](predictions.bin) · [Winning scores](scores.bin) · [Training replay](train.py)
+
+## What fits
+
+| Contents | Inclusive byte range | Occupied bytes |
 |---|---:|---:|
-| Instructions including initialization, winner selection and return | 0–77 | 78 |
-| Four pairs of pixel offsets | 78–85 | 8 |
-| 48 learned bits per digit × 10 digits | 86–145 | 60 |
-| **Complete routine** | **0–145** | **146** |
+| IA-32 instructions through RET | 0–82 | 83 |
+| Remaining selection bits before the offsets | 83–137 | 55 |
+| Three pairs of byte offsets | 138–143 | 6 |
+| Complete routine | 0–143 | **144** |
 
-SHA-256 of the entire routine is `edab948cb600ae8710cd8f9b61d675e43a1975270f1bc14a00d572e2f02c70ec`.
+The 450 selection bits start at byte 82. The RET instruction is 0xC3, so its eight bits also encode the first eight choices. The two low bits of the first offset finish the last two choices. Training respects both constraints. This leaves 440 independently adjustable selector bits for a fixed choice of offsets.
 
-## What was measured
+The 62-byte payload is bytes 82–143. AArch64 uses the same payload after 192 bytes of instructions. The size of either routine includes all its inference code and parameters. Executable headers, caller, input pixels, test and training software are outside the count.
 
-The size is the complete, relocation-free machine code and embedded data. It excludes executable headers, the caller, input pixels, test harness and training software. All model-specific constants are inside the 146 bytes. The function calls no library. It has no separate weights file and does its own feature extraction on the original 784 image bytes.
+SHA-256 of [classifier.bin](classifier.bin) is `94338a1e3bd2d30e6ffa8957c8d342f776a7fda12f821b1135376cb444abd68e`.
 
-The [Solstice Emporium reply](https://x.com/SolsticeEm73365/status/2137307196853739661) reports 147 **Python source** bytes. I reproduced 9,526 correct using NumPy 2.3.5 with one float64 image per invocation. Both classifiers got 9,247 right, only this assembly routine got 290 right, only the Python one got 279 right, and both missed 184. That is an 11-image gain on this benchmark. The byte counts use different representations. This comparison does not establish a world record or a statistically reliable advantage on new data.
+## A single state carried across rows
+
+The reader compares overlapping 7 × 8 patches. The sum of eight absolute pixel differences on the current line is `d`. At the start of each patch the state is zero. Each row runs the same update.
+
+```c
+state = (state + d + 1) >> 1;
+score += state;
+```
+
+The MMX instruction PAVGW computes that rounded average. The next iteration consumes the previous state. This is a fixed recurrent filter. The learned bits select which image patches supply the signal. There is no trained recurrent matrix. With rounding ignored, carrying the state forward is equivalent to weighting early rows more heavily than late rows.
+
+Each digit uses three channels on a grid of five rows and three columns, giving 45 patch comparisons. The base address for grid position `(r,c)` is `112*r + 5*c`. A patch's line `t` begins a further `28*t` bytes in. Add the fixed reference offset of 118 and compare that group of pixels with the group at the selected offset below.
+
+| Channel in execution order | Bit 0 | Bit 1 |
+|---|---:|---:|
+| First | 115 | 90 |
+| Second | 64 | 147 |
+| Third | 119 | 62 |
+
+The selectors run least-significant bit first, digit 9 through 0, then channel, row and column. The smallest digit wins ties. All pixel indices are at most 780. The maximum possible score is 642,600, below the signed 32-bit limit.
+
+## Does the loop help?
+
+These measurements use the final 10,000 examples of the **training** split. Each column uses the same layout, offsets and number of learned bits.
+
+| Aggregation | Frozen masks | Median of five fresh fits |
+|---|---:|---:|
+| Recurrent, top to bottom | 95.88% | 95.22% |
+| Plain sum of the seven row differences | 95.00% | 95.11% |
+| Recurrent, bottom to top | 93.48% | 94.73% |
+
+Changing only the filter cost 88 correct predictions when switching to a plain sum. After separate refits the median gap narrowed to 11 images. The layout and offsets were selected for the forward recurrence. These small comparisons support a modest benefit in this layout. They do not establish that recurrence generally improves accuracy.
+
+[Ablation data](ablation.json) · [Forward fits](refit_state.json) · [Sum fits](refit_sum.json) · [Reverse fits](refit_reverse.json)
 
 ## Reproduce the result
 
-Run the commands in this directory. Python 3.12, NumPy 2.3.5, Unicorn 2.1.4 and Apple Clang were used on an Apple Silicon Mac. A Python environment with those dependencies can run the shipped binary directly.
+Run from the directory containing this README. Tested with Python 3.12, NumPy 2.3.5, Unicorn 2.1.4 and Apple Clang. To use the shipped binaries, run the following.
 
 ```sh
 python3 -m pip install -r requirements.txt
-python3 verify.py --download
+python3 verify.py --download --extract --arm
 ```
 
-The optional `--download` fetches missing files from the [Google-hosted MNIST mirror](https://storage.googleapis.com/cvdf-datasets/mnist/t10k-images-idx3-ubyte.gz). Omit it if both test gzip files are in `data/`. The verifier checks the SHA-256 digests and IDX headers, then runs the routine once per image. Scratch register contents vary on every call. Only the image, the routine and a stack are mapped in the guest. The caller reads the returned digit and score before comparing with the reference and labels. The verifier fails if there is any score or prediction discrepancy.
+[verify.py](verify.py) downloads the canonical test gzip files from the Google-hosted MNIST mirror, verifies their SHA-256 digests and IDX headers, and evaluates each test image in a fresh call. The emulator has only the function, a pixel page and a stack. The verifier checks the return, all digits and every winning score. It also checks the saved predictions and scores byte for byte. Omit `--download` for preexisting files in `data/`. Add `--save` to rewrite the result files. Where JIT memory is unavailable, `--reference-only` checks the NumPy model separately.
 
-* [results.json](results.json) contains the hashes, count and confusion matrix. Rows are true classes.
-* [predictions.bin](predictions.bin) contains 10,000 predicted digits, one unsigned byte per image in test order.
-* `python3 verify.py --save` regenerates both output files.
-* `python3 verify.py --reference-only` skips the emulator if JIT memory mapping is unavailable. This mode checks the mathematical model only.
-
-Reassemble from [classifier.s](classifier.s) with Clang. The build extracts the complete allocated section and rejects unresolved relocations or extra allocated sections.
+To rebuild, [build.py](build.py) extracts the complete allocated section of each Clang object, rejects unresolved relocations and checks byte identity with the shipped routines.
 
 ```sh
 python3 build.py
-wc -c classifier.bin
-python3 verify.py
+wc -c classifier.bin arm64.bin
 ```
 
-For a portable C cross-check, run the following after downloading the files.
+To run the native AArch64 assembly and the C check together on Apple Silicon or a little-endian AArch64 Linux machine, use the uncompressed files from `--extract`.
 
 ```sh
-gzip -dc data/t10k-images-idx3-ubyte.gz > data/t10k-images-idx3-ubyte
-gzip -dc data/t10k-labels-idx1-ubyte.gz > data/t10k-labels-idx1-ubyte
-cc -std=c11 -O3 check.c -o check
-./check data/t10k-images-idx3-ubyte data/t10k-labels-idx1-ubyte
+cc -std=c11 -O3 -DNATIVE_ARM64 check.c arm64.s -o check
+./check classifier.bin data/t10k-images-idx3-ubyte data/t10k-labels-idx1-ubyte predictions.bin scores.bin
 ```
 
-## How it works
+For a portable C check, replace the compilation command with `cc -std=c11 -O3 check.c -o check`. The predictions are unsigned bytes in test order. Scores are unsigned 32-bit little-endian integers.
 
-The model measures the change in brightness when a small image patch is shifted. An 8×8 patch over a vertical stroke often changes more under a horizontal shift than a vertical one. These local comparisons capture stroke orientation and position.
+## Training and selection
 
-The routine processes four rows and three columns of overlapping 8×8 patches. The upper-left pixel of each patch is at `(1 + 5*row, 4 + 6*column)` in zero-based row and column coordinates. For each of four channels, each digit has one bit that selects which neighboring patch to compare. The displacements below are relative to the patch origin.
-
-| Channel in execution order | Bit 0 (down, right) | Bit 1 (down, right) |
-|---|---|---|
-| 1 | (2, 0) | (1, −2) |
-| 2 | (2, 2) | (2, −1) |
-| 3 | (0, 0) | (0, 2) |
-| 4 | (3, −3) | (0, 0) |
-
-For each selected patch pair, `PSADBW` sums absolute differences between eight unsigned pixel pairs at a time. Eight rows give a block score. The digit score is the sum of its 48 block scores. The largest score wins and ties go to the smaller digit. A zero shift contributes zero. All accesses stay within the 28×28 input. The maximum possible score is 48 × 64 × 255 = 783,360, which fits easily in a signed 32-bit accumulator.
-
-The equivalent linear model has a 10×48 binary weight matrix. If two possible block scores are A and B, a bit w selects `A + w*(B-A)`. The sum of the A terms is identical for every class, so training can use only the 48 differences. Inference computes the selected sums directly. The masks are packed least-significant bit first, starting with digit 9.
-
-## Training and model selection
-
-The assembly and feature layout were hand-written. The bit masks were learned. I compared feature layouts and offset pairs using only the 60,000 training examples, with the first 50,000 for fitting and the final 10,000 for validation. The selected model scored 95.04% and 95.84% on those two subsets respectively. I froze the selected parameters before testing this classifier. Subsequent code-size and calling-convention changes kept the parameters and predictions fixed.
-
-[train.py](train.py) and [beam.cpp](beam.cpp) replay the selected fit with the chosen geometry and offsets. The trainer starts from real-valued linear weights and uses a beam search to approximate binary least squares. It refines each digit against the other nine using the local curvature of the classification loss, then downweights outliers. The script replays the selected checkpoints, not the full exploratory search. It reads only the training split.
+I hand-wrote the feature extractor and inference routines. I searched patch layouts, offset pairs and selection bits on the 60,000 training images. The first 50,000 were used to fit weights and the last 10,000 to compare candidates. The chosen integer routine got 47,636 and 9,588 correct on these subsets. I [froze the two binaries](frozen.json) before their official test run. Previous experiments on this benchmark include the earlier 146-byte classifier and an 86-byte Jelly prototype.
 
 ```sh
-python3 train.py --download
+python3 ablate.py --download
+python3 refit.py
+python3 train.py
 ```
 
-The replay regenerated all 68 parameter bytes on the original system. Other BLAS implementations, C++ tie ordering and floating-point rounding can change the optimization path. Inference uses only integer arithmetic. Rebuilding and verifying the published model requires no retraining.
+The last command replays the final optimization from [a recorded starting point](initial.hex). It uses the chosen offsets and an earlier candidate's bit masks. The earlier exploration of layouts and the initial masks is outside the replay. The optimizer fits real weights, uses a beam search to approximate binary least squares, then refines individual digits and groups of competing digits against a conditional classification loss. The winning checkpoint is a recombination before local refinement, marked as epoch −1. Replay regenerated all 62 payload bytes on the original Mac. BLAS differences or floating-point tie ordering can change training. Inference uses only integer arithmetic.
 
-## Calling convention
+## Calling conventions
 
-The binary is a callable IA-32 routine for a flat 32-bit address space with MMX and the SSE `PSADBW` instruction. It uses `PUSHAD`, so run it in 32-bit mode. Its custom register interface is as follows.
+The IA-32 routine requires MMX and SSE integer operations. Point EDI to a 784-byte image, set EBX to `classifier + 136`, and enter at byte zero with a clear direction flag and a stack with 44 bytes of scratch space below the return address. ESI returns the digit, EDX the score. Treat general registers, flags and MMX state as clobbered. A caller using x87 next should issue EMMS. SCASD advances the image pointer by four bytes, and INC adds the fifth. The comparison result is discarded.
 
-| Register | Meaning |
-|---|---|
-| ESI on entry | Address of the first raw pixel, 28×28 unsigned bytes in row-major order |
-| EBX on entry | Address of the assembly label `base`, exactly `classifier.bin + 76` |
-| EDI on return | Predicted digit 0–9 |
-| EDX on return | Winning score |
+The AArch64 function `digit144` takes the image pointer in x0 and returns the digit in the low 32 bits of x0 and the winning score in the high 32 bits.
 
-Call the first byte with a valid stack and 44 bytes of scratch space below the return address. The `base` label is two bytes before the offset table so that the 1-based channel counter can index it directly. No scratch registers need to be initialized. The function clobbers EAX, ECX, EDX, EDI, EBP, flags and MMX state. The caller must handle the x87/MMX transition before using x87 again.
+## Comparison
 
-[native.s](native.s) is an optional cdecl adapter for a 32-bit Linux environment with a multilib toolchain. It saves registers and executes `EMMS` after the call. I assembled this adapter on macOS. The measured result used the raw function in Unicorn, not a native Linux process.
+The [earlier x86 model](https://github.com/Paulander/mnist-146/tree/main) got 9,537 right. Both got 9,312 right, only this one got 241 right, only the previous one got 225 right, and both missed 222. The net change is 16 test images. The two models also use different patch layouts and masks.
 
-```sh
-cc -m32 -no-pie -O3 -DNATIVE_X86 check.c native.s classifier.s -o check32
-./check32 data/t10k-images-idx3-ubyte data/t10k-labels-idx1-ubyte
-```
+[Wang's 87-byte Jelly post](https://x.com/wangyenjen/status/2137519864122359994) reports 95.06%. [Solstice's 89-byte post](https://x.com/SolsticeEm73365/status/2137418730401599770) reports 95.28%. The Jelly entry counts interpreted source. This branch counts complete machine-code routines and makes no overall size-record claim.

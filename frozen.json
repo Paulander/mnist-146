@@ -1,0 +1,31 @@
+{
+  "x86_sha256": "94338a1e3bd2d30e6ffa8957c8d342f776a7fda12f821b1135376cb444abd68e",
+  "arm64_sha256": "8ed618837b764efe1227b44b558a985bad7ab760689a62892cdb947f6b65b887",
+  "x86_bytes": 144,
+  "arm64_bytes": 254,
+  "shared_payload_bytes": 62,
+  "training_correct": 47636,
+  "validation_correct": 9588,
+  "training_images": [
+    0,
+    49999
+  ],
+  "validation_images": [
+    50000,
+    59999
+  ],
+  "search_iteration": [
+    80551,
+    9,
+    -1
+  ],
+  "eligible_checkpoints": 856,
+  "offsets_in_execution_order": [
+    115,
+    90,
+    64,
+    147,
+    119,
+    62
+  ]
+}

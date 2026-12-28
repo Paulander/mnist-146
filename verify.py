@@ -1,4 +1,4 @@
-"""Run the raw x86 function on canonical MNIST. No labels are mapped in the guest."""
+"""Verify the frozen IA-32 routine and its independent recurrence on canonical MNIST."""
 import argparse
 import gzip
 import hashlib
@@ -7,114 +7,152 @@ from pathlib import Path
 import struct
 import urllib.request
 
-ROOT = Path(__file__).resolve().parent
-HASHES = {
-    't10k-images-idx3-ubyte.gz': '8d422c7b0a1c1c79245a5bcf07fe86e33eeafee792b84584aec276f5a2dbc4e6',
-    't10k-labels-idx1-ubyte.gz': 'f7ae60f92e00ec6debd23a6088c31dbd2371eca3ffa0defaefb259924204aec6',
+ROOT=Path(__file__).resolve().parent
+BASE='https://storage.googleapis.com/cvdf-datasets/mnist/'
+HASHES={
+    't10k-images-idx3-ubyte.gz':'8d422c7b0a1c1c79245a5bcf07fe86e33eeafee792b84584aec276f5a2dbc4e6',
+    't10k-labels-idx1-ubyte.gz':'f7ae60f92e00ec6debd23a6088c31dbd2371eca3ffa0defaefb259924204aec6',
 }
-BLOB_SHA = 'edab948cb600ae8710cd8f9b61d675e43a1975270f1bc14a00d572e2f02c70ec'
-BASE = 'https://storage.googleapis.com/cvdf-datasets/mnist/'
-def require(value, message):
-    if not value:
-        raise ValueError(message)
-
-def sha(data):
-    return hashlib.sha256(data).hexdigest()
-
-def dataset(fetch=False):
-    data = []
-    for name, digest in HASHES.items():
-        path = ROOT / 'data' / name
+def require(ok,msg):
+    if not ok:
+        raise ValueError(msg)
+def sha(b):
+    return hashlib.sha256(b).hexdigest()
+def dataset(directory,fetch=False,extract=False):
+    data=[]
+    for name,digest in HASHES.items():
+        path=directory/name
         if not path.exists() and fetch:
-            with urllib.request.urlopen(BASE+name, timeout=60) as response:
-                raw = response.read()
-            require(sha(raw) == digest, 'Bad download ' + name)
-            path.parent.mkdir(exist_ok=True)
+            with urllib.request.urlopen(BASE+name,timeout=60) as f:
+                raw=f.read()
+            require(sha(raw)==digest,'Download checksum mismatch for '+name)
+            directory.mkdir(parents=True,exist_ok=True)
             path.write_bytes(raw)
-        raw = path.read_bytes()
-        require(sha(raw) == digest, 'File hash mismatch ' + name)
-        data.append(gzip.decompress(raw))
-    images, labels = data
-    require(struct.unpack('>4I',images[:16]) == (2051,10000,28,28) and len(images)==7840016, 'Bad image IDX')
-    require(struct.unpack('>2I',labels[:8]) == (2049,10000) and len(labels)==10008, 'Bad label IDX')
-    return images[16:], labels[8:]
+        raw=path.read_bytes()
+        require(sha(raw)==digest,'Wrong hash for '+name)
+        body=gzip.decompress(raw)
+        if extract:
+            target=path.with_suffix('')
+            if target.exists():
+                require(target.read_bytes()==body,'Existing raw IDX differs for '+name)
+            else:
+                target.write_bytes(body)
+        data.append(body)
+    x,y=data
+    require(struct.unpack('>4I',x[:16])==(2051,10000,28,28) and len(x)==7840016,'Invalid image IDX')
+    require(struct.unpack('>2I',y[:8])==(2049,10000) and len(y)==10008,'Invalid label IDX')
+    return x[16:],y[8:]
 
-def reference(blob, images):
-    """Independent array computation. Factor the 480 block sums into 8 shared shift maps."""
+def reference(blob, images, mode='state'):
+    """Integer array operations. Decode selectors, evaluate both choices, then select."""
     import numpy as np
-    x = np.frombuffer(images, dtype=np.uint8).reshape(-1,28,28).astype(np.int16)
-    masks = np.unpackbits(np.frombuffer(blob[-60:], dtype=np.uint8), bitorder='little')
-    masks = masks.reshape(10,4,12)[::-1]
-    starts = np.array([[32+140*i+6*j for j in range(3)] for i in range(4)]).ravel()
-    pixels = (starts[:,None,None]+np.arange(8)[:,None]*28+np.arange(8)).reshape(12,64)
-    shifts = np.frombuffer(blob[-68:-60],dtype=np.uint8).astype(int).reshape(4,2)[::-1] - 32
-    require((pixels.min()+shifts.min() >= 0) and (pixels.max()+shifts.max()<784), 'Window exceeds image')
-    logits = np.zeros((len(x),10),dtype=np.int32)
+    x=np.frombuffer(images,'u1').reshape(-1,784).astype(np.int16)
+    bits=np.unpackbits(np.frombuffer(blob[82:139],'u1'),bitorder='little')[:450]
+    bits=bits.reshape(10,3,15)[::-1]
+    offsets=np.frombuffer(blob[138:],'u1').astype(int).reshape(3,2)[::-1]
+    starts=np.array([112*r+5*c for r in range(5) for c in range(3)])
+    indices=starts[:,None,None]+np.arange(7)[:,None]*28+np.arange(8)
+    require(max(offsets.max(),118)+indices.max()<784,'Read outside image')
+    out=np.zeros((len(x),10),np.int32)
     for begin in range(0,len(x),500):
-        v=x[begin:begin+500].reshape(-1,784)
-        anchor=v[:,pixels]
-        block=logits[begin:begin+len(v)]
-        for c, pair in enumerate(shifts):
-            a,b=[np.abs(anchor-v[:,pixels+d]).sum(2,dtype=np.int32) for d in pair]
-            block += a.sum(1,keepdims=True,dtype=np.int32)+(b-a)@masks[:,c].T
-    return logits.argmax(1).tolist(), logits.max(1).tolist()
+        v=x[begin:begin+500]
+        anchor=v[:,indices+118]
+        def energy(d):
+            diffs=np.abs(anchor-v[:,indices+d]).sum(3,dtype=np.int32)
+            if mode=='sum':
+                return diffs.sum(2,dtype=np.int32)
+            h=total=0
+            for line in (range(6,-1,-1) if mode=='reverse' else range(7)):
+                h=(h+diffs[:,:,line]+1)//2
+                total=total+h
+            return total
+        for c,pair in enumerate(offsets):
+            a,b=(energy(d) for d in pair)
+            out[begin:begin+len(v)] += a.sum(1,keepdims=True,dtype=np.int32)+(b-a)@bits[:,c].T
+    return out.argmax(1).tolist(),out.max(1).tolist()
 
-def emulate(blob, images):
-    from unicorn import Uc, UC_ARCH_X86, UC_MODE_32, UC_PROT_READ, UC_PROT_EXEC, UC_PROT_WRITE
-    from unicorn import x86_const as r
-    cpu=Uc(UC_ARCH_X86,UC_MODE_32)
-    code, image, stack, stop=0x10000,0x20000,0x30000,0x10800
-    cpu.mem_map(code,4096,UC_PROT_READ|UC_PROT_EXEC)
-    cpu.mem_map(image,4096,UC_PROT_READ)
-    cpu.mem_map(stack,4096,UC_PROT_READ|UC_PROT_WRITE)
+def emulate(blob, images, arm=False):
+    import unicorn as uc
+    if arm:
+        from unicorn import arm64_const as r
+        cpu=uc.Uc(uc.UC_ARCH_ARM64,uc.UC_MODE_ARM)
+    else:
+        from unicorn import x86_const as r
+        cpu=uc.Uc(uc.UC_ARCH_X86,uc.UC_MODE_32)
+    code,image,stack,stop=0x10000,0x20000,0x30000,0x10800
+    cpu.mem_map(code,4096,uc.UC_PROT_READ|uc.UC_PROT_EXEC)
+    cpu.mem_map(image,4096,uc.UC_PROT_READ)
+    cpu.mem_map(stack,4096,uc.UC_PROT_READ|uc.UC_PROT_WRITE)
     cpu.mem_write(code,blob)
     sp=stack+2048
     cpu.mem_write(sp,struct.pack('<I',stop))
-    pred, scores=[],[]
+    pred,scores=[],[]
     for i in range(len(images)//784):
         cpu.mem_write(image,images[784*i:784*(i+1)])
-        # Vary scratch registers, including the sign bit of EAX.
-        for j,reg in enumerate([r.UC_X86_REG_EAX,r.UC_X86_REG_ECX,r.UC_X86_REG_EDX,
-                                r.UC_X86_REG_EBP,r.UC_X86_REG_EDI]):
-            cpu.reg_write(reg, (0x9e3779b9*(i+1+j)) & 0xffffffff)
-        cpu.reg_write(r.UC_X86_REG_ESI,image)
-        cpu.reg_write(r.UC_X86_REG_EBX,code+len(blob)-70)
-        cpu.reg_write(r.UC_X86_REG_ESP,sp)
-        cpu.emu_start(code,stop)
-        require(cpu.reg_read(r.UC_X86_REG_EIP)==stop and cpu.reg_read(r.UC_X86_REG_ESP)==sp+4,'Bad return')
-        pred.append(cpu.reg_read(r.UC_X86_REG_EDI))
-        scores.append(cpu.reg_read(r.UC_X86_REG_EDX))
+        if arm:
+            cpu.reg_write(r.UC_ARM64_REG_X0,image)
+            cpu.reg_write(r.UC_ARM64_REG_LR,stop)
+            cpu.emu_start(code,stop,count=80000)
+            require(cpu.reg_read(r.UC_ARM64_REG_PC)==stop,'Bad ARM return')
+            v=cpu.reg_read(r.UC_ARM64_REG_X0)
+            pred.append(v&0xffffffff)
+            scores.append(v>>32)
+        else:
+            for j,reg in enumerate([r.UC_X86_REG_EAX,r.UC_X86_REG_ECX,r.UC_X86_REG_EDX,
+                                    r.UC_X86_REG_EBP,r.UC_X86_REG_ESI]):
+                cpu.reg_write(reg,(0x9e3779b9*(i+1+j))&0xffffffff)
+            cpu.reg_write(r.UC_X86_REG_EFLAGS,2)   # standard clear direction flag
+            cpu.reg_write(r.UC_X86_REG_EDI,image)
+            cpu.reg_write(r.UC_X86_REG_EBX,code+136)
+            cpu.reg_write(r.UC_X86_REG_ESP,sp)
+            cpu.emu_start(code,stop,count=80000)
+            require(cpu.reg_read(r.UC_X86_REG_EIP)==stop and cpu.reg_read(r.UC_X86_REG_ESP)==sp+4,'Bad x86 return')
+            pred.append(cpu.reg_read(r.UC_X86_REG_ESI))
+            scores.append(cpu.reg_read(r.UC_X86_REG_EDX))
     return pred,scores
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--download',action='store_true',help='fetch missing test files and verify their hashes')
-    parser.add_argument('--save',action='store_true',help='write results.json and predictions.bin')
-    parser.add_argument('--reference-only',action='store_true',help='skip x86 execution')
+    parser.add_argument('--data',type=Path,default=ROOT/'data')
+    parser.add_argument('--download',action='store_true')
+    parser.add_argument('--extract',action='store_true',help='write raw IDX files for the C check')
+    parser.add_argument('--save',action='store_true')
+    parser.add_argument('--arm',action='store_true',help='emulate the independent AArch64 implementation too')
+    parser.add_argument('--reference-only',action='store_true')
     args=parser.parse_args()
+    meta=json.loads((ROOT/'frozen.json').read_text())
     blob=(ROOT/'classifier.bin').read_bytes()
-    require(len(blob)==146 and sha(blob)==BLOB_SHA,'Unexpected classifier')
-    images, labels=dataset(args.download)
-    ref, rs=reference(blob,images)
+    ablob=(ROOT/'arm64.bin').read_bytes()
+    require(len(blob)==144 and sha(blob)==meta['x86_sha256'],'Unexpected x86 routine')
+    require(len(ablob)==254 and sha(ablob)==meta['arm64_sha256'],'Unexpected ARM routine')
+    require(blob[82]==195 and blob[82:]==ablob[-62:],'Unexpected parameter layout')
+    images,labels=dataset(args.data,args.download,args.extract)
+    ref,rs=reference(blob,images)
     if args.reference_only:
-        print('Reference only',sum(a==b for a,b in zip(ref,labels)),'/ 10000')
+        print('NumPy reference',sum(a==b for a,b in zip(ref,labels)),'/ 10000')
         return
     pred,scores=emulate(blob,images)
-    require(pred==ref and scores==rs,'Machine code or score mismatch')
+    require((pred,scores)==(ref,rs),'x86 or reference mismatch')
+    print('All x86 digits and scores agree with the independent NumPy computation.',flush=True)
+    if args.arm:
+        require(emulate(ablob,images,True)==(ref,rs),'ARM64 or reference mismatch')
+        print('All AArch64 digits and scores agree.',flush=True)
     cm=[[0]*10 for _ in range(10)]
-    for actual,guess in zip(labels,pred):
-        cm[actual][guess]+=1
+    for y,p in zip(labels,pred):
+        cm[y][p]+=1
     correct=sum(cm[i][i] for i in range(10))
-    result=dict(bytes=len(blob),code_bytes=len(blob)-68,offset_bytes=8,mask_bytes=60,
-                classifier_sha256=sha(blob),dataset_sha256=HASHES,
-                predictions_sha256=sha(bytes(pred)),test_images=len(pred),correct=correct,
-                accuracy_percent=correct/100,reference_digit_and_score_matches=len(pred),
+    raw=bytes(pred)
+    sr=struct.pack('<10000I',*scores)
+    result=dict(x86_bytes=len(blob),x86_sha256=sha(blob),arm64_bytes=len(ablob),arm64_sha256=sha(ablob),
+                data_sha256=HASHES,predictions_sha256=sha(raw),scores_sha256=sha(sr),test_images=len(pred),
+                correct=correct,accuracy_percent=correct/100,reference_digit_and_score_matches=len(pred),
                 confusion_matrix_actual_rows_predicted_columns=cm)
-    print(json.dumps(result,indent=2))
-    if args.save:
-        (ROOT/'predictions.bin').write_bytes(bytes(pred))
-        (ROOT/'results.json').write_text(json.dumps(result,indent=2)+'\n')
-    require(correct>=9526 and len(blob)<147,'Missed target')
+    if args.arm:result['emulated_arm64_digit_and_score_matches']=len(pred)
+    print(correct,'/ 10000',f'{correct/100:.2f}%',flush=True)
+    for name,payload in [('predictions.bin',raw),('scores.bin',sr)]:
+        path=ROOT/name
+        if path.exists():require(path.read_bytes()==payload,'Saved file disagrees with '+name)
+        if args.save:path.write_bytes(payload)
+    if args.save:(ROOT/'results.json').write_text(json.dumps(result,indent=2)+'\n')
 
-if __name__=='__main__':
-    main()
+if __name__=='__main__':main()
