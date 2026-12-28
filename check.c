@@ -1,79 +1,106 @@
-/* Native C cross-check. The byte count belongs to the Jelly source only. */
+/* Independent scalar C check of each frozen Jelly program on raw, uncompressed IDX.
+   It uses a direct binomial convolution, independent of the inference loop. */
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 
-static int load_bits(const unsigned char code[85], int bits[350]) {
-    unsigned char t[44]={0};
-    for (int p=32; p<76; ++p) {
-        unsigned carry=code[p]+1;
+static int load(const char *file, int bits[10][37]) {
+    const unsigned char prefix[31]={
+        0x5a,0x2b,0x96,0x24,0x39,0x00,0x0a,0x09,0x5f,0x96,0x16,0xd8,0x49,0x82,0x09,
+        0x89,0x11,0x1f,0x37,0x1c,0x85,0x0d,0x53,0xe9,0x0c,0x09,0x8a,0x0d,0x69,0x09,0xfe
+    };
+    const unsigned char balanced[9]={253,66,30,115,133,233,70,77,253};
+    unsigned char fixed[9]={253,66,115,51,0,233,70,77,253};
+    FILE *p=fopen(file,"rb");
+    if (!p) return 1;
+    unsigned char code[87],t[46]={0};
+    int n=(int)fread(code,1,sizeof code,p);
+    fclose(p);
+    if (n<84 || n>86 || memcmp(code,prefix,31)) return 1;
+    const int bytes=n-40,nb=bytes*8-2,cols=n-49;
+    fixed[4]=(unsigned char)('0'+cols%10);
+    int even=!memcmp(code+n-9,balanced,9);
+    if (!even && memcmp(code+n-9,fixed,9)) return 1;
+    for (int i=31;i<n-9;i++) {
+        unsigned carry=code[i]+1;
         if (carry>250) return 1;
-        for (int i=43;i>=0;i--) {
-            unsigned v=(unsigned)t[i]*250+carry;
-            t[i]=v & 255;
+        for (int j=bytes-1;j>=0;j--) {
+            unsigned v=(unsigned)t[j]*250+carry;
+            t[j]=(unsigned char)(v&255);
             carry=v>>8;
         }
         if (carry) return 1;
     }
     if ((t[0]>>5)!=1) return 1;
-    for (int i=0;i<350;i++) bits[i]=(t[(i+2)/8]>>(7-(i+2)%8)) & 1;
-    return 0;
+    int pos=2;
+    for (int d=0;d<10;d++) {
+        int count=even?nb/10+(d<nb%10):(d<9?cols:nb-9*cols);
+        for (int j=0;j<count;j++,pos++)
+            bits[d][j]=(t[pos/8]>>(7-pos%8))&1;
+    }
+    return pos!=bytes*8;
 }
 
-static int classify(const uint8_t x[784], const int mask[350]) {
-    double state[2][28][28], s[7][24], pooled[35]={0};
-    int h=28,w=28;
-    for (int i=0;i<h;i++) for (int j=0;j<w;j++) state[0][i][j]=x[i*w+j];
-    for (int step=0;step<8;++step) {
-        double (*in)[28]=state[step&1], (*out)[28]=state[1-(step&1)];
-        for (int i=0;i<h-1;i++) for (int j=0;j<w;j++) out[j][i]=in[i][j]+in[i+1][j];
-        int tmp=h; h=w; w=tmp-1;
+static int classify(const unsigned char pixels[784], const int mask[10][37]) {
+    const int five[5]={1,4,6,4,1},six[6]={1,5,10,10,5,1};
+    double x[23][24],K[7][24],features[42]={0};
+    for (int i=0;i<23;i++) for (int j=0;j<24;j++) {
+        int total=0;
+        for (int r=0;r<5;r++) for (int c=0;c<6;c++)
+            total+=five[r]*six[c]*pixels[(j+r)*28+i+c];
+        x[i][j]=sqrt((double)total);
     }
-    double u[24][24];
-    for (int i=0;i<24;i++) for (int j=0;j<24;j++) u[i][j]=sqrt(state[0][j][i]);
-    for (int r=0;r<7;r++) for (int i=0;i<24;i++) s[r][i]=sin((r+1)*(i+1)/10.);
-    for (int i=0;i<24;i++) for (int j=0;j<24;j++) {
-        double b=j<23 ? u[i][j+1]-u[i][j] : 0;
-        double a=i<23 ? u[i][j]-u[i+1][j] : b;
-        if (i==23) b=0;
+    for (int r=0;r<7;r++) for (int k=0;k<24;k++) K[r][k]=sin((r+1)*(k+1)/10.);
+    for (int i=0;i<23;i++) for (int j=0;j<24;j++) {
+        double b=j<23 ? x[i][j+1]-x[i][j] : 0;
+        double a=i<22 ? x[i][j]-x[i+1][j] : b;
+        if (i==22) b=0;
         for (int r=0;r<3;r++) for (int c=0;c<7;c++) {
-            int k=2*(r*7+c);
-            double f=s[r][i]*s[c][j];
-            if (k<35) pooled[k]+=(a*a-b*b)*f;
-            if (k+1<35) pooled[k+1]+=2*a*b*f;
+            double k=K[r][i]*K[c][j];
+            features[14*r+2*c]+=(a*a-b*b)*k;
+            features[14*r+2*c+1]+=2*a*b*k;
         }
     }
     double best=-INFINITY;
-    int which=-1;
+    int winner=-1;
     for (int d=0;d<10;d++) {
         double z=0;
-        for (int p=0;p<35;p++) z+=mask[d*35+p]*pooled[p];
-        if (z>best) { best=z; which=d; }
+        for (int k=0;k<37;k++) z+=mask[d][k]*features[k];
+        if (z==best) winner=-1;
+        if (z>best) { best=z; winner=d; }
     }
-    return which;
+    return winner;
 }
-
+static uint32_t word(FILE *f) {
+    unsigned char b[4];
+    if (fread(b,1,4,f)!=4) return 0;
+    return (uint32_t)b[0]<<24|(uint32_t)b[1]<<16|(uint32_t)b[2]<<8|b[3];
+}
 int main(int argc,char **argv) {
     if (argc!=5) {
-        fprintf(stderr,"usage: check eight.jelly images.idx labels.idx predictions.bin\n");
+        fprintf(stderr,"usage: check digit86.jelly images.idx labels.idx predictions86.bin\n");
         return 2;
     }
-    FILE *p=fopen(argv[1],"rb"),*x=fopen(argv[2],"rb"),*y=fopen(argv[3],"rb"),*r=fopen(argv[4],"rb");
-    if (!p||!x||!y||!r) return 2;
-    uint8_t code[85],px[784]; int bits[350],correct=0;
-    if (fread(code,1,85,p)!=85 || fgetc(p)!=EOF || load_bits(code,bits)) return 3;
-    if (fseek(x,16,SEEK_SET)||fseek(y,8,SEEK_SET)) return 4;
+    int bits[10][37]={{0}};
+    if (load(argv[1],bits)) { fprintf(stderr,"Unsupported program\n"); return 3; }
+    FILE *x=fopen(argv[2],"rb"),*y=fopen(argv[3],"rb"),*p=fopen(argv[4],"rb");
+    if (!x || !y || !p) return 4;
+    if (word(x)!=2051 || word(x)!=10000 || word(x)!=28 || word(x)!=28 ||
+        word(y)!=2049 || word(y)!=10000) return 5;
+    int hits=0;
     for (int i=0;i<10000;i++) {
-        if (fread(px,1,784,x)!=784) return 4;
-        int got=classify(px,bits), expected=fgetc(r), label=fgetc(y);
-        if (got!=expected || label<0 || label>9) {
-            fprintf(stderr,"mismatch at index %d\n",i);
-            return 5;
+        unsigned char image[784];
+        if (fread(image,1,784,x)!=784) return 6;
+        int prediction=classify(image,bits),label=fgetc(y);
+        if (prediction<0 || prediction!=fgetc(p) || label<0 || label>9) {
+            fprintf(stderr,"Mismatch at index %d\n",i);
+            return 7;
         }
-        correct+=got==label;
+        hits+=label==prediction;
     }
-    if (fgetc(x)!=EOF||fgetc(r)!=EOF||fgetc(y)!=EOF) return 6;
-    printf("%d / 10000, all predictions matched\n",correct);
+    if (fgetc(x)!=EOF||fgetc(y)!=EOF||fgetc(p)!=EOF) return 8;
+    fclose(x); fclose(y); fclose(p);
+    printf("%s  %d / 10000, all predictions matched\n",argv[1],hits);
     return 0;
 }

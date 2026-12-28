@@ -10,12 +10,12 @@ def load_beam():
     with tempfile.TemporaryDirectory() as tmp:
         binary = Path(tmp) / 'beam.so'
         flags = ['-dynamiclib'] if sys.platform == 'darwin' else ['-shared', '-fPIC']
-        subprocess.run(['c++', '-O3', '-std=c++17', *flags, str(Path(__file__).with_name('beam.cpp')), '-o', str(binary)], check=True)
+        subprocess.run(['c++', '-O3', '-ffast-math', '-std=c++17', *flags, str(Path(__file__).with_name('beam.cpp')), '-o', str(binary)], check=True)
         return ct.CDLL(str(binary))
 
 lib = load_beam()
 
-def search(H, g, scale, values, beam=1000, k=1, order=None):
+def _search(H, g, scale, values, beam=1000, k=1, order=None):
     """Factor H in reverse and score the partial assignments in triangular order."""
     H, g, scale = np.asarray(H, dtype="f"), np.asarray(g, dtype="f"), float(scale)
     n = len(H)
@@ -28,12 +28,19 @@ def search(H, g, scale, values, beam=1000, k=1, order=None):
     t = lib.beam(n, len(vals), beam, *[ct.c_void_p(a.ctypes.data) for a in [vals, L, target, out]], k)
     return out[:t, np.argsort(order)] * scale
 
-def free_bits(n, bits, first=True):
-    pattern = np.zeros((n, 10), 'f')
-    if first:
-        pattern[0, 0] = 1.0
-    pattern[bits - 9 * n:, 9] = -1.0
-    return pattern
+def search(H, g, scale, values, beam=1000, k=1, order=None):
+    H = np.asarray(H, 'f')
+    g = np.asarray(g, 'f')
+    scale = float(scale)
+    assert np.isfinite(H).all() and np.isfinite(g).all()
+    try:
+        return _search(H, g, scale, values, beam, k, order)
+    except np.linalg.LinAlgError:
+        Q = H.astype('d')
+        Q = (Q + Q.T) * 0.5
+        lo = np.linalg.eigvalsh(Q)[0]
+        Q += np.eye(len(Q)) * (np.max(Q.diagonal()) * 2e-06 + max(-lo, 0.0))
+        return _search(Q.astype('f'), g.astype('f'), scale, values, beam, k, order)
 
 def bits(W):
     return np.packbits(W.T.ravel() > 0).tobytes().hex()
@@ -56,16 +63,17 @@ class Binary:
     def __init__(self, F, y, pattern=None, samples=50000):
         self.F = F
         self.y = y
-        X = F[:samples].copy()
-        self.X = X
+        X = self.X = F[:samples].astype('f').copy()
         self.Y = np.eye(10, dtype='f')[y[:samples]]
         self.N = len(X)
         self.n = n = X.shape[1]
-        G = X.T @ X
-        self.G = G
-        self.reg = I = np.eye(n, dtype='f') * (0.0001 * np.trace(G) / n)
-        self.K = np.linalg.inv(G + 3 * I)
-        self.W = K = self.K @ (X.T @ self.Y) * 10
+        D = X.astype('d')
+        G = D.T @ D
+        self.G = G.astype('f')
+        reg = float(0.0001 * np.trace(G) / n)
+        self.reg = np.eye(n, dtype='f') * reg
+        self.K = np.linalg.inv(G + 3.0 * reg * np.eye(n)).astype('f')
+        self.W = self.K @ (X.T @ self.Y) * 10
         for i in range(75):
             z = X @ self.W
             z -= z.max(1, keepdims=True)
